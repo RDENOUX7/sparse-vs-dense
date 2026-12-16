@@ -207,6 +207,41 @@ la résolution de systèmes linéaires.
 
 Les tests vérifient les représentations attendues dans les deux bases.
 
+
+## 6 Inverse et conditionnement
+
+### Objectifs
+
+- Comprendre les conditions d'existence d'une matrice inverse.
+- Comprendre pourquoi il est préférable de résoudre un système linéaire plutôt que de calculer explicitement une inverse.
+- Mesurer la sensibilité d'un système linéaire grâce au nombre de conditionnement.
+
+### Implémentations
+
+Dans `src/sparse_vs_dense/matrix_operations.py` :
+
+- `matrix_condition_number(matrix)` : calcule le nombre de conditionnement selon la norme 2 avec `numpy.linalg.cond`.
+- Détection numérique des matrices singulières à partir des valeurs singulières et d'une tolérance liée à la précision machine.
+- `solve_linear_system(matrix, vector)` : résout un système linéaire avec `numpy.linalg.solve`, sans calculer explicitement la matrice inverse.
+
+### Concepts étudiés
+
+- Une matrice carrée est inversible si et seulement si son déterminant est non nul.
+- Le nombre de conditionnement mesure la sensibilité de la solution aux perturbations.
+- Un grand conditionnement indique un système mal conditionné.
+- Une matrice singulière possède un nombre de conditionnement théoriquement infini.
+- La détection numérique de la singularité dépend de la précision flottante et de la tolérance choisie.
+
+### Validation
+
+- Tests du conditionnement : matrice identité, matrice mal conditionnée, matrice singulière et dimensions invalides.
+- Tests de résolution : système classique, matrice singulière et dimensions incompatibles.
+- 28 tests dans `test_matrix_operations.py`.
+- 83 tests dans l'ensemble du projet.
+- Mypy strict : aucune erreur.
+- Ruff : aucune erreur.
+
+
 ## Expériences prévues
 
 1. Étude des opérations matricielles.
