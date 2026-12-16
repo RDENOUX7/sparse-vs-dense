@@ -107,6 +107,36 @@ Les résultats des trois opérations sont également comparés aux résultats de
 
 **État de validation : 19 tests réussis.**
 
+### 2 Applications linéaires : rang, noyau et image
+
+#### Fonctions implémentées
+
+Le module `linear_maps.py` contient trois fonctions :
+
+- `matrix_rank(matrix)` : calcule le rang d'une matrice par élimination de Gauss avec pivot partiel.
+- `matrix_null_space(matrix)` : calcule une base du noyau par élimination de Gauss-Jordan. Les variables libres permettent de construire les vecteurs de la base.
+- `matrix_column_space(matrix)` : calcule une base de l'image en identifiant les colonnes pivot, puis en récupérant les colonnes correspondantes dans la matrice originale.
+
+Les fonctions vérifient que les matrices sont non vides et rectangulaires. Elles préservent les matrices fournies en entrée.
+
+#### Validation mathématique
+
+Les tests vérifient notamment :
+
+- Les matrices de rang plein, de rang nul et de rang intermédiaire.
+- Les matrices rectangulaires et les colonnes linéairement dépendantes.
+- La validité des vecteurs du noyau : chaque vecteur retourné vérifie mathématiquement `A × v ≈ 0`.
+- L'invariance du noyau lors d'un changement d'échelle global non nul.
+- Le théorème du rang :
+
+  `rang(A) + dim(ker(A)) = nombre de colonnes de A`
+
+#### Limites numériques
+
+Les algorithmes utilisent une tolérance relative à l'échelle maximale des coefficients, avec une valeur de référence de `1e-12`.
+
+Cette approche améliore le comportement face aux changements d'échelle globaux, mais ne garantit pas une précision universelle pour les matrices mal conditionnées. Le conditionnement sera étudié dans la suite du cours.
+
 ## Expériences prévues
 
 1. Étude des opérations matricielles.
@@ -134,16 +164,15 @@ Les contrôles qualité comprennent :
 
 ## État du projet
 
-**Phase actuelle : 1.1.3.1, opérations matricielles, trace et déterminant.**
+**Phase actuelle : 1.1.3.2, applications linéaires.**
 
-Première étape terminée :
-- Multiplication matricielle implémentée.
-- Trace implémentée.
-- Déterminant implémenté par élimination de Gauss avec pivot partiel.
-- 19 tests réussis, dont trois comparaisons avec NumPy.
-- Vérification Mypy et Ruff réussie.
+Étapes terminées :
+- 1.1.3.1 : opérations matricielles, trace et déterminant.
+- 1.1.3.2 : calcul du rang, du noyau et de l'image.
+- Vérification du théorème du rang.
+- Tests automatisés, vérification Mypy et Ruff réussis.
 
-**Prochaine étape :** applications linéaires, noyau, image et changements de base.
+**Prochaine étape :** changements de base et matrices de passage.
 
 ## Licence
 
