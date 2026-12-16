@@ -137,6 +137,48 @@ Les algorithmes utilisent une tolérance relative à l'échelle maximale des coe
 
 Cette approche améliore le comportement face aux changements d'échelle globaux, mais ne garantit pas une précision universelle pour les matrices mal conditionnées. Le conditionnement sera étudié dans la suite du cours.
 
+### 3 Changement de base et coordonnées
+
+Le module `change_of_basis.py` permet de construire une matrice de passage et de convertir les coordonnées d'un vecteur entre une base quelconque et la base canonique.
+
+Fonctions implémentées :
+- `change_of_basis_matrix` : construit la matrice de passage à partir des vecteurs d'une base.
+- `coordinates_to_standard` : convertit les coordonnées d'un vecteur vers la base canonique.
+- `standard_to_coordinates` : convertit les coordonnées depuis la base canonique vers une base donnée.
+- `_solve_linear_system` : résout un système linéaire par élimination de Gauss avec pivot partiel.
+
+Validations réalisées :
+- Bases canoniques et bases personnalisées.
+- Conversion en deux et trois dimensions.
+- Vérification des dimensions.
+- Rejet des bases singulières lors de la conversion inverse.
+- Tests de conversion aller-retour.
+- Vérification de la préservation des données d'origine.
+
+Les tests automatisés passent. Mypy en mode strict et Ruff ne signalent aucune erreur.
+
+Limite actuelle : la validité d'une base n'est pas vérifiée directement lors de la construction de la matrice de passage. Une base singulière est détectée lors de la résolution du système linéaire.
+
+### 1.1.3.2.2 Matrices semblables
+
+Implémentation de `similarity_transform` dans `change_of_basis.py`.
+
+Cette fonction permet de représenter une transformation linéaire dans une nouvelle base en appliquant :
+
+A' = P⁻¹AP
+
+L'inverse de la matrice de passage n'est pas calculé explicitement. Le calcul utilise la résolution de systèmes linéaires par élimination de Gauss avec pivot partiel.
+
+Validations réalisées :
+- Transformation dans une base personnalisée.
+- Conservation de la matrice dans la base canonique.
+- Rejet des dimensions incompatibles.
+- Rejet des bases singulières.
+- Conservation de la trace, du déterminant et du rang.
+- Comparaison numérique avec les résultats attendus.
+
+Les tests automatisés passent. Mypy en mode strict et Ruff ne signalent aucune erreur.
+
 ## Expériences prévues
 
 1. Étude des opérations matricielles.

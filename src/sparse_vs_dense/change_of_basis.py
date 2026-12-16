@@ -153,3 +153,56 @@ def coordinates_to_standard(
     result = matrix_multiply(passage_matrix, coordinate_matrix)
 
     return [row[0] for row in result]
+
+
+
+def similarity_transform(
+    matrix: list[list[float]],
+    basis: list[list[float]],
+) -> list[list[float]]:
+    """Represent a linear transformation in another basis.
+
+    Args:
+        matrix: Transformation matrix in the standard basis.
+        basis: New basis represented as a list of vectors.
+
+    Returns:
+        Transformation matrix in the new basis.
+
+    Raises:
+        ValueError: If matrix and basis dimensions are incompatible
+            or if the basis is singular.
+    """
+    passage_matrix = change_of_basis_matrix(basis)
+
+    dimension = len(passage_matrix)
+
+    if (
+        len(matrix) != dimension
+        or any(len(row) != dimension for row in matrix)
+    ):
+        raise ValueError(
+            "Transformation matrix must match the basis dimension."
+        )
+
+    transformed_matrix = matrix_multiply(matrix, passage_matrix)
+
+    result_columns = []
+
+    for column in range(dimension):
+        right_hand_side = [
+            transformed_matrix[row][column]
+            for row in range(dimension)
+        ]
+
+        solution = _solve_linear_system(
+            passage_matrix,
+            right_hand_side,
+        )
+
+        result_columns.append(solution)
+
+    return [
+        [result_columns[column][row] for column in range(dimension)]
+        for row in range(dimension)
+    ]

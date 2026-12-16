@@ -4,7 +4,13 @@ import pytest
 from sparse_vs_dense.change_of_basis import (
     change_of_basis_matrix,
     coordinates_to_standard,
+    similarity_transform,
     standard_to_coordinates,
+)
+from sparse_vs_dense.linear_maps import matrix_rank
+from sparse_vs_dense.matrix_operations import (
+    matrix_determinant,
+    matrix_trace,
 )
 
 
@@ -192,3 +198,93 @@ def test_coordinate_conversion_does_not_modify_inputs():
 
     assert basis == original_basis
     assert coordinates == original_coordinates
+
+
+
+def test_similarity_transform_custom_basis():
+    matrix = [
+        [2.0, 1.0],
+        [0.0, 3.0],
+    ]
+    basis = [
+        [1.0, 1.0],
+        [1.0, -1.0],
+    ]
+
+    result = similarity_transform(matrix, basis)
+
+    expected = [
+        [3.0, -1.0],
+        [0.0, 2.0],
+    ]
+
+    for result_row, expected_row in zip(result, expected):
+   	 assert result_row == pytest.approx(expected_row)
+
+
+def test_similarity_transform_canonical_basis():
+    matrix = [
+        [2.0, 1.0],
+        [0.0, 3.0],
+    ]
+    basis = [
+        [1.0, 0.0],
+        [0.0, 1.0],
+    ]
+
+    result = similarity_transform(matrix, basis)
+
+    for result_row, expected_row in zip(result, matrix):
+    	assert result_row == pytest.approx(expected_row)
+
+
+def test_similarity_transform_dimension_mismatch():
+    matrix = [
+        [1.0, 2.0],
+        [3.0, 4.0],
+    ]
+    basis = [
+        [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+    ]
+
+    with pytest.raises(ValueError, match="dimension"):
+        similarity_transform(matrix, basis)
+
+
+def test_similarity_transform_singular_basis():
+    matrix = [
+        [2.0, 1.0],
+        [0.0, 3.0],
+    ]
+    basis = [
+        [1.0, 2.0],
+        [2.0, 4.0],
+    ]
+
+    with pytest.raises(ValueError, match="singular"):
+        similarity_transform(matrix, basis)
+
+
+
+def test_similarity_transform_preserves_invariants():
+    matrix = [
+        [2.0, 1.0],
+        [0.0, 3.0],
+    ]
+    basis = [
+        [1.0, 1.0],
+        [1.0, -1.0],
+    ]
+
+    transformed = similarity_transform(matrix, basis)
+
+    assert matrix_trace(transformed) == pytest.approx(
+        matrix_trace(matrix)
+    )
+
+    assert matrix_determinant(transformed) == pytest.approx(
+        matrix_determinant(matrix)
+    )
+
+    assert matrix_rank(transformed) == matrix_rank(matrix)
