@@ -68,6 +68,45 @@ Cloner le dépôt puis installer le package et ses dépendances :
 python -m pip install -e ".[dev]"
 ```
 
+## Travaux réalisés
+
+### 1. Opérations matricielles
+
+Module : `src/sparse_vs_dense/matrix_operations.py`
+
+Trois opérations ont été implémentées sans utiliser directement les fonctions matricielles de NumPy :
+
+**Multiplication matricielle**
+- Implémentation avec trois boucles imbriquées.
+- Gestion des matrices carrées et rectangulaires.
+- Vérification de la compatibilité des dimensions.
+- Complexité temporelle : O(n³) pour deux matrices carrées de taille n.
+
+**Trace d'une matrice**
+- Calcul de la somme des éléments diagonaux.
+- Vérification que la matrice est non vide et carrée.
+- Complexité temporelle : O(n).
+
+**Déterminant**
+- Calcul par élimination de Gauss avec pivot partiel.
+- Gestion des échanges de lignes et du signe du déterminant.
+- Détection des matrices singulières.
+- Complexité temporelle : O(n³).
+
+### Tests et validation des opérations matricielles
+
+Les tests couvrent notamment :
+- Les matrices carrées et rectangulaires.
+- Les dimensions incompatibles.
+- Les matrices vides et non carrées.
+- Les matrices singulières.
+- Les échanges de lignes nécessaires au pivotement.
+- Les matrices de dimension 1.
+
+Les résultats des trois opérations sont également comparés aux résultats de référence de NumPy.
+
+**État de validation : 19 tests réussis.**
+
 ## Expériences prévues
 
 1. Étude des opérations matricielles.
@@ -82,15 +121,29 @@ python -m pip install -e ".[dev]"
 
 ## Validation
 
+Les implémentations numériques sont progressivement vérifiées par des tests automatisés et des comparaisons avec des bibliothèques de référence.
+
 L'implémentation CSR maison sera vérifiée par comparaison avec SciPy, avec une tolérance numérique de `1e-12`.
 
 Les benchmarks permettront d'étudier le seuil de densité à partir duquel le stockage dense devient compétitif.
 
+Les contrôles qualité comprennent :
+- `pytest` pour les tests automatisés.
+- `mypy --strict` pour la vérification des types.
+- `ruff` pour l'analyse statique et la qualité du code.
+
 ## État du projet
 
-**Phase actuelle :** initialisation de l'environnement et de l'architecture.
+**Phase actuelle : 1.1.3.1, opérations matricielles, trace et déterminant.**
 
-Les expériences numériques et les résultats seront documentés progressivement.
+Première étape terminée :
+- Multiplication matricielle implémentée.
+- Trace implémentée.
+- Déterminant implémenté par élimination de Gauss avec pivot partiel.
+- 19 tests réussis, dont trois comparaisons avec NumPy.
+- Vérification Mypy et Ruff réussie.
+
+**Prochaine étape :** applications linéaires, noyau, image et changements de base.
 
 ## Licence
 
