@@ -242,6 +242,45 @@ Dans `src/sparse_vs_dense/matrix_operations.py` :
 - Ruff : aucune erreur.
 
 
+## 1.1.3.4 Matrices creuses
+
+### Concepts étudiés
+
+Les matrices creuses contiennent une majorité de valeurs nulles. Leur stockage spécialisé permet de réduire la mémoire utilisée et d'éviter certaines opérations inutiles.
+
+Trois formats ont été étudiés :
+
+- COO (Coordinate) : stocke les coordonnées ligne, colonne et les valeurs non nulles.
+- CSR (Compressed Sparse Row) : stocke les valeurs non nulles, les indices de colonnes et les pointeurs de lignes.
+- CSC (Compressed Sparse Column) : stocke les valeurs non nulles, les indices de lignes et les pointeurs de colonnes.
+
+### Implémentation CSR
+
+Dans `src/sparse_vs_dense/csr_implementation.py` :
+
+- `csr_matvec(data, indices, indptr, vector)` : réalise manuellement le produit d'une matrice CSR par un vecteur dense.
+- Validation des dimensions et de la cohérence des tableaux CSR.
+- Parcours des seules valeurs non nulles, sans parcourir les zéros de la matrice.
+
+### Validation
+
+Dans `tests/test_csr_implementation.py` :
+
+- Tests du produit matrice-vecteur.
+- Tests des lignes vides et des matrices entièrement nulles.
+- Tests de validation des structures CSR.
+- Comparaison avec `scipy.sparse.csr_matrix.dot()`.
+- Matrices carrées, rectangulaires et générées aléatoirement.
+- Tolérance numérique de `1e-12`.
+
+### État d'avancement
+
+- Formats COO, CSR et CSC étudiés.
+- Produit matrice-vecteur CSR implémenté manuellement.
+- Résultats vérifiés contre SciPy.
+- Prochaine étape : vectorisation et comparaison des performances.
+
+
 ## Expériences prévues
 
 1. Étude des opérations matricielles.
