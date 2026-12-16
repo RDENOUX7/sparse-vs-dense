@@ -2,9 +2,11 @@ import numpy as np
 import pytest
 
 from sparse_vs_dense.matrix_operations import (
+    matrix_condition_number,
     matrix_determinant,
     matrix_multiply,
     matrix_trace,
+    solve_linear_system,
 )
 
 
@@ -182,3 +184,96 @@ def test_matrix_determinant_matches_numpy():
     expected = np.linalg.det(np.array(matrix))
 
     assert result == pytest.approx(expected)
+
+
+def test_matrix_condition_number_identity():
+    matrix = [
+        [1.0, 0.0],
+        [0.0, 1.0],
+    ]
+
+    assert matrix_condition_number(matrix) == pytest.approx(1.0)
+
+
+def test_matrix_condition_number_ill_conditioned():
+    matrix = [
+        [1.0, 0.0],
+        [0.0, 1e-8],
+    ]
+
+    result = matrix_condition_number(matrix)
+
+    assert result == pytest.approx(1e8)
+
+
+def test_matrix_condition_number_singular():
+    matrix = [
+        [1.0, 2.0],
+        [2.0, 4.0],
+    ]
+
+    result = matrix_condition_number(matrix)
+
+    assert result == float("inf")
+
+
+def test_matrix_condition_number_empty_matrix():
+    with pytest.raises(ValueError):
+        matrix_condition_number([])
+
+
+def test_matrix_condition_number_non_square():
+    matrix = [
+        [1.0, 2.0],
+        [3.0, 4.0],
+        [5.0, 6.0],
+    ]
+
+    with pytest.raises(ValueError):
+        matrix_condition_number(matrix)
+
+
+def test_solve_linear_system():
+    matrix = [
+        [2.0, 1.0],
+        [1.0, 1.0],
+    ]
+    vector = [5.0, 3.0]
+
+    result = solve_linear_system(matrix, vector)
+
+    assert result == pytest.approx([2.0, 1.0])
+
+
+def test_solve_linear_system_singular_matrix():
+    matrix = [
+        [1.0, 2.0],
+        [2.0, 4.0],
+    ]
+    vector = [3.0, 6.0]
+
+    with pytest.raises(np.linalg.LinAlgError):
+        solve_linear_system(matrix, vector)
+
+
+def test_solve_linear_system_incompatible_dimensions():
+    matrix = [
+        [1.0, 2.0],
+        [3.0, 4.0],
+    ]
+    vector = [1.0, 2.0, 3.0]
+
+    with pytest.raises(ValueError):
+        solve_linear_system(matrix, vector)
+
+
+def test_solve_linear_system_non_square_matrix():
+    matrix = [
+        [1.0, 2.0],
+        [3.0, 4.0],
+        [5.0, 6.0],
+    ]
+    vector = [1.0, 2.0, 3.0]
+
+    with pytest.raises(ValueError):
+        solve_linear_system(matrix, vector)
