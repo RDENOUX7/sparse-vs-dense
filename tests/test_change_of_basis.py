@@ -288,3 +288,47 @@ def test_similarity_transform_preserves_invariants():
     )
 
     assert matrix_rank(transformed) == matrix_rank(matrix)
+
+
+
+def test_rotation_in_two_bases():
+    rotation = [
+        [0.0, -1.0],
+        [1.0, 0.0],
+    ]
+    basis = [
+        [1.0, 1.0],
+        [1.0, -1.0],
+    ]
+
+    result = similarity_transform(rotation, basis)
+
+    expected = [
+        [0.0, 1.0],
+        [-1.0, 0.0],
+    ]
+
+    for result_row, expected_row in zip(result, expected):
+        assert result_row == pytest.approx(expected_row)
+
+
+
+def test_projection_in_two_bases():
+    projection = [
+        [1.0, 0.0],
+        [0.0, 0.0],
+    ]
+    basis = [
+        [1.0, 1.0],
+        [1.0, -1.0],
+    ]
+
+    result = similarity_transform(projection, basis)
+
+    expected = [
+        [0.5, 0.5],
+        [0.5, 0.5],
+    ]
+
+    for result_row, expected_row in zip(result, expected):
+        assert result_row == pytest.approx(expected_row)

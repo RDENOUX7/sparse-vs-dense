@@ -93,7 +93,7 @@ Trois opérations ont été implémentées sans utiliser directement les fonctio
 - Détection des matrices singulières.
 - Complexité temporelle : O(n³).
 
-### Tests et validation des opérations matricielles
+#### Tests et validation des opérations matricielles
 
 Les tests couvrent notamment :
 - Les matrices carrées et rectangulaires.
@@ -159,7 +159,7 @@ Les tests automatisés passent. Mypy en mode strict et Ruff ne signalent aucune 
 
 Limite actuelle : la validité d'une base n'est pas vérifiée directement lors de la construction de la matrice de passage. Une base singulière est détectée lors de la résolution du système linéaire.
 
-### 1.1.3.2.2 Matrices semblables
+### 4 Matrices semblables
 
 Implémentation de `similarity_transform` dans `change_of_basis.py`.
 
@@ -178,6 +178,34 @@ Validations réalisées :
 - Comparaison numérique avec les résultats attendus.
 
 Les tests automatisés passent. Mypy en mode strict et Ruff ne signalent aucune erreur.
+
+### 5 - Rotation et projection dans différentes bases
+
+Les transformations linéaires peuvent être représentées dans différentes bases.
+Leur représentation matricielle change selon la base choisie, mais la transformation
+géométrique reste identique.
+
+Deux exemples ont été étudiés et testés :
+
+- **Rotation de 90° dans le sens antihoraire** :
+  - Base canonique : `[[0, -1], [1, 0]]`
+  - Base B' : `[[0, 1], [-1, 0]]`
+
+- **Projection orthogonale sur l'axe des abscisses** :
+  - Base canonique : `[[1, 0], [0, 0]]`
+  - Base B' : `[[0.5, 0.5], [0.5, 0.5]]`
+
+Les transformations dans la nouvelle base sont calculées avec
+`similarity_transform`, qui applique la relation :
+
+\[
+A' = P^{-1}AP
+\]
+
+L'implémentation évite de calculer explicitement l'inverse de P et utilise
+la résolution de systèmes linéaires.
+
+Les tests vérifient les représentations attendues dans les deux bases.
 
 ## Expériences prévues
 
