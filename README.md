@@ -242,7 +242,8 @@ Dans `src/sparse_vs_dense/matrix_operations.py` :
 - Ruff : aucune erreur.
 
 
-## 1.1.3.4 Matrices creuses
+
+## 7 Matrices creuses
 
 ### Concepts étudiés
 
@@ -254,13 +255,19 @@ Trois formats ont été étudiés :
 - CSR (Compressed Sparse Row) : stocke les valeurs non nulles, les indices de colonnes et les pointeurs de lignes.
 - CSC (Compressed Sparse Column) : stocke les valeurs non nulles, les indices de lignes et les pointeurs de colonnes.
 
+Chaque format possède des avantages selon les opérations effectuées :
+- COO facilite la construction des matrices.
+- CSR est adapté au parcours des lignes et au produit matrice-vecteur.
+- CSC est adapté au parcours des colonnes.
+
 ### Implémentation CSR
 
 Dans `src/sparse_vs_dense/csr_implementation.py` :
 
 - `csr_matvec(data, indices, indptr, vector)` : réalise manuellement le produit d'une matrice CSR par un vecteur dense.
+- `csr_matvec_vectorized(data, indices, indptr, vector)` : réalise le même calcul avec NumPy, en utilisant notamment `np.repeat` et `np.bincount`.
 - Validation des dimensions et de la cohérence des tableaux CSR.
-- Parcours des seules valeurs non nulles, sans parcourir les zéros de la matrice.
+- Parcours des seules valeurs non nulles.
 
 ### Validation
 
@@ -270,15 +277,55 @@ Dans `tests/test_csr_implementation.py` :
 - Tests des lignes vides et des matrices entièrement nulles.
 - Tests de validation des structures CSR.
 - Comparaison avec `scipy.sparse.csr_matrix.dot()`.
-- Matrices carrées, rectangulaires et générées aléatoirement.
+- Vérification de la cohérence entre les implémentations Python et NumPy.
 - Tolérance numérique de `1e-12`.
 
-### État d'avancement
+### Benchmark des performances
 
-- Formats COO, CSR et CSC étudiés.
-- Produit matrice-vecteur CSR implémenté manuellement.
-- Résultats vérifiés contre SciPy.
-- Prochaine étape : vectorisation et comparaison des performances.
+Le script `scripts/experiments/benchmark_csr.py` compare plusieurs méthodes :
+
+- Multiplication dense avec NumPy.
+- Multiplication CSR avec notre implémentation Python.
+- Multiplication CSR avec notre implémentation vectorisée NumPy.
+- Multiplication CSR avec SciPy.
+
+Les premières expériences utilisent des matrices carrées de différentes tailles et une densité cible de 5 %.
+
+Les résultats montrent notamment que :
+- La multiplication dense peut être plus rapide que CSR pour de petites matrices.
+- SciPy est nettement plus performant que nos implémentations CSR en Python.
+- La vectorisation NumPy ne garantit pas un gain de performance lorsque les conversions et allocations de tableaux sont incluses.
+
+### Seuil de bascule entre Dense et CSR
+
+Une expérience complémentaire compare la multiplication dense NumPy et la multiplication CSR SciPy selon la densité.
+
+Protocole :
+- Tailles : 500 × 500, 1 000 × 1 000 et 2 000 × 2 000.
+- Densités explorées : de 8 % à 22 %.
+- 5 échauffements par méthode.
+- 50 mesures par méthode, en alternant leur ordre.
+- Médiane des temps d'exécution.
+
+Résultats expérimentaux :
+
+| Taille | Intervalle de bascule observé |
+|---|---:|
+| 500 × 500 | 14 à 16 % |
+| 1 000 × 1 000 | 10 à 12 % |
+| 2 000 × 2 000 | 12 à 14 % |
+
+Ces seuils sont propres à l'environnement et au protocole utilisés. Ils peuvent varier selon le matériel, les bibliothèques et les caractéristiques des matrices.
+
+Ils montrent que le seuil de performance dépend notamment de la taille de la matrice.
+
+### Prochaines étapes
+
+- Comparer la mémoire occupée par les formats Dense, COO, CSR et CSC.
+- Étudier le seuil de densité à partir duquel le stockage dense devient plus économique.
+- Analyser des graphes réels et leurs matrices d'adjacence.
+- Étudier le spectre du Laplacien d'un graphe.
+
 
 
 ## Expériences prévues
@@ -306,17 +353,22 @@ Les contrôles qualité comprennent :
 - `mypy --strict` pour la vérification des types.
 - `ruff` pour l'analyse statique et la qualité du code.
 
+
 ## État du projet
 
-**Phase actuelle : 1.1.3.2, applications linéaires.**
+**Phase actuelle : 7, matrices creuses.**
 
 Étapes terminées :
-- 1.1.3.1 : opérations matricielles, trace et déterminant.
-- 1.1.3.2 : calcul du rang, du noyau et de l'image.
-- Vérification du théorème du rang.
-- Tests automatisés, vérification Mypy et Ruff réussis.
+- 1 : opérations matricielles, trace et déterminant.
+- 2 : applications linéaires, rang, noyau et image.
+- 3 : Changements de base, matrices semblables, rotations et projections.
+- 4 : inverse, résolution de systèmes linéaires et conditionnement.
+- 5 : étude des formats COO, CSR et CSC.
+- 6 : Implémentation et validation du produit matrice-vecteur CSR.
+- 7 : Comparaison des performances Dense et CSR selon la densité.
 
-**Prochaine étape :** changements de base et matrices de passage.
+**Prochaine étape :** comparaison de la mémoire occupée par les formats Dense, COO, CSR et CSC.
+
 
 ## Licence
 
