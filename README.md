@@ -319,12 +319,50 @@ Ces seuils sont propres à l'environnement et au protocole utilisés. Ils peuven
 
 Ils montrent que le seuil de performance dépend notamment de la taille de la matrice.
 
+### Comparaison de la mémoire selon le format et la densité
+
+Une seconde expérience compare la mémoire occupée par les formats Dense, COO, CSR et CSC.
+
+**Protocole :**
+- Tailles : 500 × 500, 1 000 × 1 000 et 2 000 × 2 000.
+- Densités explorées : 1 %, 5 %, 10 %, 20 %, 40 %, 60 %, 80 % et 100 %.
+- Mesure de la taille des tableaux NumPy avec `.nbytes`.
+- Mémoire Dense : `dense_matrix.nbytes`.
+- Mémoire COO : somme de `data.nbytes`, `row.nbytes` et `col.nbytes`.
+- Mémoire CSR et CSC : somme de `data.nbytes`, `indices.nbytes` et `indptr.nbytes`.
+
+Les mesures portent sur les tableaux numériques internes aux matrices, et non sur la totalité de la mémoire utilisée par le processus Python.
+
+**Types numériques observés :**
+- Valeurs : `float64`, soit 8 octets par valeur.
+- Indices et pointeurs : `int32`, soit 4 octets par entier.
+
+**Résultats et observations :**
+
+- Dense conserve une consommation mémoire constante pour une taille donnée, indépendamment de la densité.
+- COO consomme davantage de mémoire que CSR et CSC, car il stocke deux indices pour chaque valeur non nulle.
+- CSR et CSC présentent la même consommation mémoire dans nos expériences.
+- Pour les matrices étudiées, le stockage Dense devient plus économique que COO autour de 50 % de densité.
+- Le seuil est proche de 67 % pour CSR et CSC.
+
+Ces seuils sont des estimations dépendant des types numériques et des dimensions des matrices. Ils sont cohérents avec les coûts théoriques de stockage :
+
+- Dense : environ 8 octets par élément.
+- COO : environ 16 octets par valeur non nulle.
+- CSR et CSC : environ 12 octets par valeur non nulle, auxquels s'ajoute le tableau de pointeurs.
+
+**Conclusion :**
+
+Le format CSR ou CSC permet de réduire considérablement la mémoire pour les matrices peu denses. COO est pratique pour construire une matrice, mais son coût de stockage est supérieur. Lorsque la densité devient élevée, le format Dense peut devenir plus économique.
+
+Ces résultats complètent les benchmarks de temps d'exécution : le meilleur format en vitesse n'est pas nécessairement celui qui minimise la mémoire.
+
 ### Prochaines étapes
 
-- Comparer la mémoire occupée par les formats Dense, COO, CSR et CSC.
-- Étudier le seuil de densité à partir duquel le stockage dense devient plus économique.
-- Analyser des graphes réels et leurs matrices d'adjacence.
+- Charger un graphe réel et construire sa matrice d'adjacence.
+- Comparer les formats de stockage sur des données issues de ce graphe.
 - Étudier le spectre du Laplacien d'un graphe.
+- Projeter les nœuds sur les deux premiers vecteurs propres du Laplacien.
 
 
 
@@ -367,7 +405,7 @@ Les contrôles qualité comprennent :
 - 6 : Implémentation et validation du produit matrice-vecteur CSR.
 - 7 : Comparaison des performances Dense et CSR selon la densité.
 
-**Prochaine étape :** comparaison de la mémoire occupée par les formats Dense, COO, CSR et CSC.
+**Prochaine étape** : analyse de graphes réels et étude spectrale du Laplacien.
 
 
 ## Licence
