@@ -2,7 +2,10 @@ import numpy as np
 import pytest
 from scipy.sparse import csr_matrix
 
-from sparse_vs_dense.csr_implementation import csr_matvec
+from sparse_vs_dense.csr_implementation import (
+    csr_matvec,
+    csr_matvec_vectorized,
+)
 
 
 def test_csr_matvec_basic():
@@ -155,3 +158,110 @@ def test_csr_matvec_matches_scipy_random_matrix():
     expected = scipy_matrix.dot(vector)
 
     assert np.allclose(result, expected, atol=1e-12)
+
+def test_csr_matvec_vectorized_basic():
+    data = [5.0, 2.0, 7.0, 3.0]
+    indices = [2, 3, 0, 3]
+    indptr = [0, 1, 2, 2, 4]
+    vector = [1.0, 2.0, 3.0, 4.0]
+
+    result = csr_matvec_vectorized(
+        data,
+        indices,
+        indptr,
+        vector,
+    )
+
+    assert result == [15.0, 8.0, 0.0, 19.0]
+
+
+def test_csr_matvec_vectorized_empty_rows():
+    data = [5.0]
+    indices = [1]
+    indptr = [0, 1, 1, 1]
+    vector = [2.0, 3.0]
+
+    result = csr_matvec_vectorized(
+        data,
+        indices,
+        indptr,
+        vector,
+    )
+
+    assert result == [15.0, 0.0, 0.0]
+
+
+def test_csr_matvec_vectorized_empty_matrix():
+    data = []
+    indices = []
+    indptr = [0, 0, 0, 0]
+    vector = [1.0, 2.0, 3.0]
+
+    result = csr_matvec_vectorized(
+        data,
+        indices,
+        indptr,
+        vector,
+    )
+
+    assert result == [0.0, 0.0, 0.0]
+
+
+def test_csr_matvec_vectorized_matches_python():
+    rng = np.random.default_rng(42)
+
+    dense_matrix = rng.random((20, 15))
+    dense_matrix[dense_matrix < 0.8] = 0.0
+
+    scipy_matrix = csr_matrix(dense_matrix)
+    data = scipy_matrix.data.tolist()
+    indices = scipy_matrix.indices.tolist()
+    indptr = scipy_matrix.indptr.tolist()
+    vector = rng.random(15).tolist()
+
+    expected = csr_matvec(
+        data,
+        indices,
+        indptr,
+        vector,
+    )
+
+    result = csr_matvec_vectorized(
+        data,
+        indices,
+        indptr,
+        vector,
+    )
+
+    assert np.allclose(result, expected, atol=1e-12)
+
+
+def test_csr_matvec_vectorized_matches_scipy():
+    rng = np.random.default_rng(42)
+
+    dense_matrix = rng.random((20, 15))
+    dense_matrix[dense_matrix < 0.8] = 0.0
+
+    scipy_matrix = csr_matrix(dense_matrix)
+    vector = rng.random(15)
+
+    result = csr_matvec_vectorized(
+        scipy_matrix.data.tolist(),
+        scipy_matrix.indices.tolist(),
+        scipy_matrix.indptr.tolist(),
+        vector.tolist(),
+    )
+
+    expected = scipy_matrix.dot(vector)
+
+    assert np.allclose(result, expected, atol=1e-12)
+
+
+def test_csr_matvec_vectorized_rejects_invalid_column_index():
+    with pytest.raises(ValueError):
+        csr_matvec_vectorized(
+            [5.0],
+            [2],
+            [0, 1],
+            [1.0, 2.0],
+        )
