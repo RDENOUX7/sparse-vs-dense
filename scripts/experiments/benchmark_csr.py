@@ -36,6 +36,100 @@ def generate_sparse_matrix(
     return dense_matrix, sparse_matrix
 
 
+def measure_sparse_memory(
+    sparse_matrix: csr_matrix,
+) -> dict[str, int]:
+    """Measure the memory used by sparse matrix data arrays.
+
+    Args:
+        sparse_matrix: Sparse matrix in CSR format.
+
+    Returns:
+        Memory usage in bytes for COO, CSR and CSC formats.
+    """
+    coo = sparse_matrix.tocoo()
+    csr = sparse_matrix.tocsr()
+    csc = sparse_matrix.tocsc()
+
+    return {
+        "coo": int(
+            coo.data.nbytes
+            + coo.row.nbytes
+            + coo.col.nbytes
+        ),
+        "csr": int(
+            csr.data.nbytes
+            + csr.indices.nbytes
+            + csr.indptr.nbytes
+        ),
+        "csc": int(
+            csc.data.nbytes
+            + csc.indices.nbytes
+            + csc.indptr.nbytes
+        ),
+    }
+
+
+def compare_memory_usage(
+    dense_matrix: np.ndarray,
+    sparse_matrix: csr_matrix,
+) -> dict[str, int]:
+    """Compare memory usage of dense and sparse matrix formats.
+
+    Args:
+        dense_matrix: Dense matrix.
+        sparse_matrix: Sparse matrix in CSR format.
+
+    Returns:
+        Memory usage in bytes for all four formats.
+    """
+    sparse_memory = measure_sparse_memory(sparse_matrix)
+
+    return {
+        "dense": int(dense_matrix.nbytes),
+        **sparse_memory,
+    }
+
+
+def run_memory_experiment() -> None:
+    """Compare memory usage across matrix sizes and densities."""
+    sizes = [500, 1000, 2000]
+    densities = [0.01, 0.05, 0.10, 0.20, 0.40, 0.60, 0.80, 1.0]
+
+    print("\nMemory usage comparison")
+    print(
+        f"{'Size':>8} "
+        f"{'Density':>10} "
+        f"{'Dense (MiB)':>14} "
+        f"{'COO (MiB)':>12} "
+        f"{'CSR (MiB)':>12} "
+        f"{'CSC (MiB)':>12}"
+    )
+
+    for size in sizes:
+        for density in densities:
+            dense_matrix, sparse_matrix = generate_sparse_matrix(
+                size,
+                density,
+            )
+
+            memory = compare_memory_usage(
+                dense_matrix,
+                sparse_matrix,
+            )
+
+            mib = 1024**2
+
+            print(
+                f"{size:>8} "
+                f"{density:>9.0%} "
+                f"{memory['dense'] / mib:>14.3f} "
+                f"{memory['coo'] / mib:>12.3f} "
+                f"{memory['csr'] / mib:>12.3f} "
+                f"{memory['csc'] / mib:>12.3f}"
+            )
+
+
 def benchmark_function(
     function: Callable[[], object],
     warmup: int = 3,
@@ -202,3 +296,6 @@ if __name__ == "__main__":
                 f"Dense : {timings['dense'] * 1000:9.4f} ms | "
                 f"CSR : {timings['scipy'] * 1000:9.4f} ms"
             )
+
+    # Deuxième expérience : comparaison de la mémoire
+    run_memory_experiment()
