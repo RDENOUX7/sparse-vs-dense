@@ -1,0 +1,204 @@
+from collections.abc import Callable
+from statistics import median
+from time import perf_counter
+from typing import cast
+
+import numpy as np
+from scipy.sparse import csr_matrix
+
+from sparse_vs_dense.csr_implementation import (
+    csr_matvec,
+    csr_matvec_vectorized,
+)
+
+
+def generate_sparse_matrix(
+    size: int,
+    density: float,
+    seed: int = 42,
+) -> tuple[np.ndarray, csr_matrix]:
+    """Generate a reproducible sparse matrix and its CSR representation."""
+    if size <= 0:
+        raise ValueError("Matrix size must be positive.")
+
+    if not 0.0 <= density <= 1.0:
+        raise ValueError("Density must be between 0 and 1.")
+
+    rng = np.random.default_rng(seed)
+
+    dense_matrix = rng.random((size, size))
+    mask = rng.random((size, size)) < density
+
+    dense_matrix *= mask
+
+    sparse_matrix = csr_matrix(dense_matrix)
+
+    return dense_matrix, sparse_matrix
+
+
+def benchmark_function(
+    function: Callable[[], object],
+    warmup: int = 3,
+    repetitions: int = 10,
+) -> float:
+    """Measure a function execution time and return its median in seconds."""
+    if warmup < 0:
+        raise ValueError("Warmup must be non-negative.")
+
+    if repetitions <= 0:
+        raise ValueError("Repetitions must be positive.")
+
+    for _ in range(warmup):
+        function()
+
+    execution_times: list[float] = []
+
+    for _ in range(repetitions):
+        start = perf_counter()
+        function()
+        end = perf_counter()
+
+        execution_times.append(end - start)
+
+    return median(execution_times)
+
+
+def benchmark_csr(
+    dense_matrix: np.ndarray,
+    sparse_matrix: csr_matrix,
+    seed: int = 123,
+) -> dict[str, float]:
+    """Compare Python, NumPy and SciPy CSR matrix-vector multiplication."""
+    rng = np.random.default_rng(seed)
+    vector = np.array(
+    	[rng.random() for _ in range(dense_matrix.shape[1])],
+    	dtype=float,
+    )
+
+    data = sparse_matrix.data.tolist()
+    indices = sparse_matrix.indices.tolist()
+    indptr = sparse_matrix.indptr.tolist()
+    vector_list = [float(value) for value in vector]
+
+    def python_function() -> list[float]:
+    	return csr_matvec(data, indices, indptr, vector_list)
+
+
+    def numpy_function() -> list[float]:
+    	return csr_matvec_vectorized(data, indices, indptr, vector_list)
+
+
+    def scipy_function() -> np.ndarray:
+    	return np.asarray(sparse_matrix.dot(vector)).ravel()
+
+    def dense_function() -> np.ndarray:
+    	return cast(np.ndarray, dense_matrix @ vector)
+
+    expected = dense_matrix @ vector
+
+    python_result = python_function()
+    numpy_result = numpy_function()
+    scipy_result = scipy_function()
+    dense_result = dense_function()
+
+    if not np.allclose(python_result, expected, atol=1e-12):
+        raise AssertionError("Python implementation gives incorrect results.")
+
+    if not np.allclose(numpy_result, expected, atol=1e-12):
+        raise AssertionError("NumPy implementation gives incorrect results.")
+
+    if not np.allclose(scipy_result, expected, atol=1e-12):
+        raise AssertionError("SciPy implementation gives incorrect results.")
+
+    if not np.allclose(dense_result, expected, atol=1e-12):
+    	raise AssertionError("Dense implementation gives incorrect results.")
+
+    return {
+	"dense": benchmark_function(dense_function),
+        "python": benchmark_function(python_function),
+        "numpy": benchmark_function(numpy_function),
+        "scipy": benchmark_function(scipy_function),
+    }
+
+
+def benchmark_dense_vs_scipy(
+    dense_matrix: np.ndarray,
+    sparse_matrix: csr_matrix,
+    seed: int = 123,
+) -> dict[str, float]:
+    """Compare dense and SciPy CSR matrix-vector multiplication."""
+    rng = np.random.default_rng(seed)
+
+    vector = np.array(
+        [rng.random() for _ in range(dense_matrix.shape[1])],
+        dtype=float,
+    )
+
+    def dense_function() -> np.ndarray:
+        return cast(np.ndarray, dense_matrix @ vector)
+
+    def scipy_function() -> np.ndarray:
+        return cast(np.ndarray, sparse_matrix.dot(vector))
+
+    expected = dense_function()
+
+    if not np.allclose(scipy_function(), expected, atol=1e-12):
+        raise AssertionError("Dense and SciPy results do not match.")
+
+    for _ in range(5):
+    	dense_function()
+    	scipy_function()
+
+    dense_times: list[float] = []
+    scipy_times: list[float] = []
+
+    for repetition in range(50):
+    	if repetition % 2 == 0:
+        	start = perf_counter()
+        	dense_function()
+        	dense_times.append(perf_counter() - start)
+
+        	start = perf_counter()
+        	scipy_function()
+        	scipy_times.append(perf_counter() - start)
+    	else:
+        	start = perf_counter()
+        	scipy_function()
+        	scipy_times.append(perf_counter() - start)
+
+        	start = perf_counter()
+        	dense_function()
+        	dense_times.append(perf_counter() - start)
+
+    return {
+    	"dense": median(dense_times),
+    	"scipy": median(scipy_times),
+    }
+
+
+if __name__ == "__main__":
+    sizes = [500, 1000, 2000]
+    densities = [0.08, 0.10, 0.12, 0.14, 0.16, 0.18, 0.20, 0.22]
+
+    print("=" * 75)
+    print("BENCHMARK : DENSE VS CSR SCIPY SELON LA DENSITE")
+    print("=" * 75)
+
+    for size in sizes:
+        print(f"\n{'=' * 75}")
+        print(f"MATRICES {size} x {size}")
+        print("=" * 75)
+
+        for density in densities:
+            dense, sparse = generate_sparse_matrix(size, density)
+
+            timings = benchmark_dense_vs_scipy(dense, sparse)
+
+            real_density = sparse.nnz / dense.size
+
+            print(
+                f"Densité : {real_density:6.2%} | "
+                f"NNZ : {sparse.nnz:8d} | "
+                f"Dense : {timings['dense'] * 1000:9.4f} ms | "
+                f"CSR : {timings['scipy'] * 1000:9.4f} ms"
+            )
