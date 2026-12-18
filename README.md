@@ -357,12 +357,37 @@ Le format CSR ou CSC permet de réduire considérablement la mémoire pour les m
 
 Ces résultats complètent les benchmarks de temps d'exécution : le meilleur format en vitesse n'est pas nécessairement celui qui minimise la mémoire.
 
-### Prochaines étapes
+### Application à un graphe réel : Email-Eu-core
 
-- Charger un graphe réel et construire sa matrice d'adjacence.
-- Comparer les formats de stockage sur des données issues de ce graphe.
-- Étudier le spectre du Laplacien d'un graphe.
-- Projeter les nœuds sur les deux premiers vecteurs propres du Laplacien.
+Le jeu de données Email-Eu-core, issu du Stanford Network Analysis Project (SNAP), représente un réseau orienté de communications par e-mail.
+
+**Caractéristiques du graphe :**
+- 1 005 sommets.
+- 25 571 arêtes distinctes.
+- 642 boucles (arêtes reliant un sommet à lui-même).
+- Graphe orienté et non symétrique.
+- Densité de la matrice d'adjacence : 2,5317 %.
+
+Le fichier brut contient une paire d'identifiants par ligne. La matrice d'adjacence est construite au format CSR avec NetworkX et SciPy, en conservant le sens des arêtes et les boucles.
+
+**Comparaison des représentations :**
+
+| Mesure | Dense | CSR |
+|---|---:|---:|
+| Dimensions | 1 005 × 1 005 | 1 005 × 1 005 |
+| Valeurs non nulles | 25 571 | 25 571 |
+| Mémoire | 8 080 200 octets | 417 184 octets |
+
+La matrice dense utilise le type `float64`. Pour la matrice CSR :
+- `data` : `float64` ;
+- `indices` : `int64` ;
+- `indptr` : `int64`.
+
+La comparaison des deux représentations avec `numpy.array_equal()` confirme leur égalité exacte.
+
+**Conclusion :**
+
+Sur ce graphe réel, le stockage CSR utilise environ 19,37 fois moins de mémoire que le stockage dense. Cette différence s'explique par la faible densité de la matrice d'adjacence : environ 97,47 % de ses éléments sont nuls.
 
 
 
