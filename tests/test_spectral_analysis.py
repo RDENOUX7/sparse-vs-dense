@@ -5,6 +5,7 @@ from scipy.sparse import csr_matrix
 
 from sparse_vs_dense.spectral_analysis import (
     compute_laplacian,
+    compute_normalized_laplacian,
     spectral_embedding,
     symmetrize_adjacency,
 )
@@ -192,3 +193,69 @@ def test_spectral_embedding_rejects_invalid_dimensions() -> None:
 
     with pytest.raises(ValueError):
         spectral_embedding(laplacian_matrix, dimensions=3)
+
+
+def test_compute_normalized_laplacian() -> None:
+    adjacency = csr_matrix(
+        [
+            [0.0, 1.0, 0.0],
+            [1.0, 0.0, 1.0],
+            [0.0, 1.0, 0.0],
+        ]
+    )
+
+    result = compute_normalized_laplacian(adjacency)
+
+    expected = np.array(
+        [
+            [1.0, -1.0 / np.sqrt(2.0), 0.0],
+            [-1.0 / np.sqrt(2.0), 1.0, -1.0 / np.sqrt(2.0)],
+            [0.0, -1.0 / np.sqrt(2.0), 1.0],
+        ]
+    )
+
+    assert np.allclose(result.toarray(), expected)
+
+
+def test_compute_normalized_laplacian_ignores_self_loops() -> None:
+    adjacency = csr_matrix(
+        [
+            [1.0, 1.0],
+            [1.0, 1.0],
+        ]
+    )
+
+    result = compute_normalized_laplacian(adjacency)
+
+    expected = np.array(
+        [
+            [1.0, -1.0],
+            [-1.0, 1.0],
+        ]
+    )
+
+    assert np.allclose(result.toarray(), expected)
+
+
+def test_compute_normalized_laplacian_rejects_non_square_matrix() -> None:
+    adjacency = csr_matrix(
+        [
+            [0.0, 1.0, 0.0],
+            [1.0, 0.0, 1.0],
+        ]
+    )
+
+    with pytest.raises(ValueError, match="square"):
+        compute_normalized_laplacian(adjacency)
+
+
+def test_compute_normalized_laplacian_rejects_non_symmetric_matrix() -> None:
+    adjacency = csr_matrix(
+        [
+            [0.0, 1.0],
+            [0.0, 0.0],
+        ]
+    )
+
+    with pytest.raises(ValueError, match="symmetric"):
+        compute_normalized_laplacian(adjacency)

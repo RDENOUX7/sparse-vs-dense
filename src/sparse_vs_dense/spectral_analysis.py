@@ -76,3 +76,22 @@ def spectral_embedding(
         eigenvalues[selected_indices],
         eigenvectors[:, selected_indices],
     )
+
+
+def compute_normalized_laplacian(
+    adjacency: sp.csr_matrix,
+) -> sp.csr_matrix:
+    """Compute the normalized Laplacian of an undirected graph."""
+    if adjacency.shape[0] != adjacency.shape[1]:
+        raise ValueError("Adjacency matrix must be square.")
+
+    if not np.array_equal(adjacency.toarray(), adjacency.toarray().T):
+        raise ValueError("Adjacency matrix must be symmetric.")
+
+    matrix = adjacency.copy()
+    matrix.setdiag(0)
+    matrix.eliminate_zeros()
+
+    result = laplacian(matrix, normed=True)
+
+    return sp.csr_matrix(result)

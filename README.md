@@ -392,48 +392,103 @@ Sur ce graphe réel, le stockage CSR utilise environ 19,37 fois moins de mémoir
 
 ### Analyse spectrale du graphe
 
-Pour étudier la structure du graphe, la matrice d'adjacence orientée
-est symétrisée selon la règle :
+Pour étudier la structure du graphe, la matrice d'adjacence orientée est symétrisée selon la règle :
 
 \[
 A_{\mathrm{sym}} = \max(A,A^T)
 \]
 
-Les boucles sont ensuite supprimées pour construire le Laplacien
-combinatoire :
-
-\[
-L = D-A_{\mathrm{sym}}
-\]
-
-où \(D\) est la matrice diagonale des degrés.
+Les boucles sont ensuite supprimées pour construire les Laplaciens.
 
 L'analyse du graphe non orienté révèle :
 - 20 composantes connexes ;
 - 19 sommets isolés ;
 - une composante principale de 986 sommets.
 
-La multiplicité de la valeur propre nulle du Laplacien est égale
-au nombre de composantes connexes. Ce résultat a été vérifié
-numériquement par calcul des valeurs propres de la matrice dense.
+La multiplicité de la valeur propre nulle du Laplacien est égale au nombre de composantes connexes. Ce résultat a été vérifié numériquement par calcul des valeurs propres de la matrice dense.
 
-L'analyse spectrale est ensuite réalisée sur la composante principale.
-Les trois plus petites valeurs propres calculées sont :
+L'analyse spectrale est réalisée sur la composante principale de 986 sommets.
+
+#### Laplacien combinatoire
+
+Le premier opérateur étudié est le Laplacien combinatoire :
+
+\[
+L = D-A_{\mathrm{sym}}
+\]
+
+où (D) est la matrice diagonale des degrés.
+
+Les trois plus petites valeurs propres calculées sur la composante principale sont :
 
 | Rang | Valeur propre |
 |---:|---:|
-| 1 | \(2{,}17 \times 10^{-14}\) |
-| 2 | \(0{,}5641\) |
-| 3 | \(0{,}6939\) |
+| 1 | (2{,}17 \times 10^{-14}) |
+| 2 | (0{,}5641) |
+| 3 | (0{,}6939) |
 
-La première valeur est numériquement nulle. Les deux suivantes
-sont les plus petites valeurs propres strictement positives.
+La première valeur est numériquement nulle. Les deux suivantes sont les plus petites valeurs propres strictement positives.
 
-Leurs vecteurs propres associés permettent de construire une
-projection spectrale en deux dimensions. Chaque sommet est
-représenté par ses deux coordonnées dans ces directions propres.
-Cette représentation permet d'explorer visuellement la structure
-du graphe et ses éventuels regroupements.
+La projection spectrale en deux dimensions utilise les vecteurs propres associés à ces deux valeurs propres positives.
+
+![Projection spectrale avec le Laplacien combinatoire](docs/figures/spectral_embedding_combinatorial.png)
+
+Cette projection présente une forte concentration des coordonnées sur quelques sommets périphériques. Cette localisation est notamment visible sur le deuxième vecteur propre.
+
+#### Laplacien normalisé
+
+Le deuxième opérateur étudié est le Laplacien normalisé :
+
+\[
+L_{\mathrm{norm}} =
+I-D^{-1/2}A_{\mathrm{sym}}D^{-1/2}
+\]
+
+Il prend en compte les degrés des sommets et permet de limiter l'influence des différences de degré dans l'analyse spectrale.
+
+Les deux plus petites valeurs propres strictement positives obtenues sont :
+
+| Rang | Valeur propre |
+|---:|---:|
+| 2 | (0{,}2121) |
+| 3 | (0{,}2639) |
+
+La projection utilise les vecteurs propres associés à ces deux valeurs propres.
+
+![Projection spectrale avec le Laplacien normalisé](docs/figures/spectral_embedding_normalized.png)
+
+La projection normalisée présente une répartition beaucoup plus étendue des coordonnées. Les vecteurs propres sont moins concentrés sur quelques sommets.
+
+#### Comparaison de la localisation
+
+Pour quantifier la concentration des vecteurs propres, on utilise l'Inverse Participation Ratio (IPR) :
+
+\[
+IPR(v)=\sum_{i=1}^{n}v_i^4
+\]
+
+pour un vecteur propre normalisé en norme 2.
+
+Le support effectif est défini par :
+
+\[
+N_{\mathrm{eff}}(v)=\frac{1}{IPR(v)}
+\]
+
+Plus le support effectif est élevé, plus le vecteur propre est réparti sur un grand nombre de sommets.
+
+| Indicateur | Combinatoire | Normalisé |
+|---|---:|---:|
+| IPR du vecteur 1 | 0,202782 | 0,012949 |
+| IPR du vecteur 2 | 0,838849 | 0,014728 |
+| Support effectif du vecteur 1 | 4,93 | 77,23 |
+| Support effectif du vecteur 2 | 1,19 | 67,90 |
+
+Le Laplacien normalisé réduit fortement la localisation observée avec le Laplacien combinatoire. Le support effectif du premier vecteur propre est multiplié par environ 15,7, et celui du deuxième par environ 57.
+
+Cette comparaison montre que le choix du Laplacien influence fortement la représentation spectrale du graphe.
+
+La meilleure répartition des coordonnées ne garantit toutefois pas, à elle seule, une meilleure détection des communautés. Une analyse complémentaire serait nécessaire pour évaluer cette propriété.
 
 
 ## Expériences prévues
