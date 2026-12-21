@@ -390,6 +390,51 @@ La comparaison des deux représentations avec `numpy.array_equal()` confirme leu
 Sur ce graphe réel, le stockage CSR utilise environ 19,37 fois moins de mémoire que le stockage dense. Cette différence s'explique par la faible densité de la matrice d'adjacence : environ 97,47 % de ses éléments sont nuls.
 
 
+### Analyse spectrale du graphe
+
+Pour étudier la structure du graphe, la matrice d'adjacence orientée
+est symétrisée selon la règle :
+
+\[
+A_{\mathrm{sym}} = \max(A,A^T)
+\]
+
+Les boucles sont ensuite supprimées pour construire le Laplacien
+combinatoire :
+
+\[
+L = D-A_{\mathrm{sym}}
+\]
+
+où \(D\) est la matrice diagonale des degrés.
+
+L'analyse du graphe non orienté révèle :
+- 20 composantes connexes ;
+- 19 sommets isolés ;
+- une composante principale de 986 sommets.
+
+La multiplicité de la valeur propre nulle du Laplacien est égale
+au nombre de composantes connexes. Ce résultat a été vérifié
+numériquement par calcul des valeurs propres de la matrice dense.
+
+L'analyse spectrale est ensuite réalisée sur la composante principale.
+Les trois plus petites valeurs propres calculées sont :
+
+| Rang | Valeur propre |
+|---:|---:|
+| 1 | \(2{,}17 \times 10^{-14}\) |
+| 2 | \(0{,}5641\) |
+| 3 | \(0{,}6939\) |
+
+La première valeur est numériquement nulle. Les deux suivantes
+sont les plus petites valeurs propres strictement positives.
+
+Leurs vecteurs propres associés permettent de construire une
+projection spectrale en deux dimensions. Chaque sommet est
+représenté par ses deux coordonnées dans ces directions propres.
+Cette représentation permet d'explorer visuellement la structure
+du graphe et ses éventuels regroupements.
+
 
 ## Expériences prévues
 
