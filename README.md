@@ -667,4 +667,6 @@ Le projet compte actuellement 121 tests automatisés. Les contrôles Mypy, Ruff 
 
 ## Licence
 
-À définir.
+Ce projet est distribué sous licence [MIT](LICENSE).
+
+Copyright (c) 2026 Denoux Raphaël.
