@@ -26,25 +26,49 @@ Le projet combine des fondements d'algèbre linéaire, des implémentations Pyth
 ```text
 sparse-vs-dense/
 ├── README.md
-├── .gitignore
 ├── pyproject.toml
 ├── src/
 │   └── sparse_vs_dense/
+│       ├── __init__.py
+│       ├── matrix_operations.py
+│       ├── linear_maps.py
+│       ├── change_of_basis.py
+│       ├── csr_implementation.py
+│       ├── graph.py
+│       └── spectral_analysis.py
 ├── scripts/
-│   ├── data/
 │   ├── experiments/
+│   │   └── benchmark_csr.py
 │   └── visualization/
+│       ├── plot_benchmarks.py
+│       └── plot_spectral_embedding.py
 ├── tests/
+│   ├── test_matrix_operations.py
+│   ├── test_linear_maps.py
+│   ├── test_change_of_basis.py
+│   ├── test_csr_implementation.py
+│   ├── test_graph.py
+│   └── test_spectral_analysis.py
 ├── data/
+│   ├── raw/
+│   └── processed/
+│       ├── benchmark_performance.csv
+│       └── benchmark_memory.csv
 └── docs/
     └── figures/
+        ├── benchmark_performance.png
+        ├── benchmark_memory.png
+        ├── spectral_embedding_combinatorial.png
+        └── spectral_embedding_normalized.png
 ```
 
-- `src/` : code Python réutilisable.
-- `scripts/` : expériences, téléchargement et visualisation.
+- `src/` : code Python du projet.
+- `scripts/experiments/` : expériences de performance et de mémoire.
+- `scripts/visualization/` : génération des graphiques.
 - `tests/` : tests automatisés.
-- `data/` : données du projet.
-- `docs/figures/` : illustrations et graphiques.
+- `data/raw/` : données brutes du graphe.
+- `data/processed/` : résultats expérimentaux au format CSV.
+- `docs/figures/` : graphiques et visualisations.
 
 ## Technologies
 
@@ -62,11 +86,21 @@ sparse-vs-dense/
 
 Le projet nécessite Python 3.12 ou supérieur.
 
-Cloner le dépôt puis installer le package et ses dépendances :
+Depuis la racine du dépôt, créer et activer un environnement virtuel :
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Mettre à jour pip et installer le projet avec ses dépendances de développement :
+
+```bash
+python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
+
+L'installation en mode éditable permet d'utiliser directement les modules du projet sans avoir à les réinstaller après chaque modification.
 
 ## Travaux réalisés
 
@@ -105,7 +139,6 @@ Les tests couvrent notamment :
 
 Les résultats des trois opérations sont également comparés aux résultats de référence de NumPy.
 
-**État de validation : 19 tests réussis.**
 
 ### 2 Applications linéaires : rang, noyau et image
 
@@ -236,8 +269,6 @@ Dans `src/sparse_vs_dense/matrix_operations.py` :
 
 - Tests du conditionnement : matrice identité, matrice mal conditionnée, matrice singulière et dimensions invalides.
 - Tests de résolution : système classique, matrice singulière et dimensions incompatibles.
-- 28 tests dans `test_matrix_operations.py`.
-- 83 tests dans l'ensemble du projet.
 - Mypy strict : aucune erreur.
 - Ruff : aucune erreur.
 
@@ -551,6 +582,88 @@ Le projet permet notamment de comparer :
 
 Les seuils observés dépendent de la taille des matrices, des formats et de l'environnement d'exécution.
 
+
+## Reproduire les expériences
+
+### Télécharger les données
+
+L'analyse spectrale utilise le jeu de données Email-Eu-core, fourni par le projet SNAP de l'université de Stanford.
+
+Depuis la racine du dépôt, exécuter :
+
+```bash
+mkdir -p data/raw
+wget https://snap.stanford.edu/data/email-Eu-core.txt.gz -P data/raw/
+gzip -dk data/raw/email-Eu-core.txt.gz
+```
+
+Le fichier décompressé `data/raw/email-Eu-core.txt` est utilisé par le script de visualisation spectrale. Les données brutes ne sont pas suivies par Git et doivent donc être téléchargées séparément.
+
+### Exécuter les benchmarks
+
+Pour mesurer les performances des matrices denses et creuses et comparer leur consommation mémoire :
+
+```bash
+python scripts/experiments/benchmark_csr.py
+```
+
+Ce script réalise deux expériences :
+- Comparaison des temps de calcul entre les matrices denses NumPy et les matrices creuses au format CSR de SciPy.
+- Comparaison de la mémoire occupée par les formats Dense, COO, CSR et CSC.
+
+Les résultats sont enregistrés dans `data/processed/benchmark_performance.csv` et `data/processed/benchmark_memory.csv`.
+
+### Générer les visualisations
+
+Après avoir exécuté les benchmarks, générer les graphiques avec :
+
+```bash
+python scripts/visualization/plot_benchmarks.py
+```
+
+Ce script utilise les fichiers CSV produits par les benchmarks pour créer :
+- `docs/figures/benchmark_performance.png`
+- `docs/figures/benchmark_memory.png`
+
+Pour reproduire les projections spectrales du graphe Email-Eu-core :
+
+```bash
+python scripts/visualization/plot_spectral_embedding.py
+```
+
+Ce second script utilise le jeu de données téléchargé précédemment et génère :
+- `docs/figures/spectral_embedding_combinatorial.png`
+- `docs/figures/spectral_embedding_normalized.png`
+
+Les scripts de visualisation ne relancent pas les benchmarks. Ils utilisent les données déjà présentes.
+
+### Exécuter les tests et les contrôles de qualité
+
+Lancer les tests automatisés :
+
+```bash
+python -m pytest -v
+```
+
+Vérifier le typage statique avec Mypy :
+
+```bash
+python -m mypy --strict src tests scripts
+```
+
+Vérifier la qualité du code avec Ruff :
+
+```bash
+python -m ruff check .
+```
+
+Vérifier la compilation des fichiers Python :
+
+```bash
+python -m compileall -q src scripts
+```
+
+Le projet compte actuellement 121 tests automatisés. Les contrôles Mypy, Ruff et la compilation sont également validés.
 
 ## Licence
 
