@@ -311,13 +311,17 @@ Résultats expérimentaux :
 
 | Taille | Intervalle de bascule observé |
 |---|---:|
-| 500 × 500 | 14 à 16 % |
-| 1 000 × 1 000 | 10 à 12 % |
-| 2 000 × 2 000 | 12 à 14 % |
+| 500 × 500 | entre 12,15 % et 14,13 % |
+| 1 000 × 1 000 | entre 9,97 % et 11,98 % |
+| 2 000 × 2 000 | entre 11,98 % et 13,99 % |
 
 Ces seuils sont propres à l'environnement et au protocole utilisés. Ils peuvent varier selon le matériel, les bibliothèques et les caractéristiques des matrices.
 
 Ils montrent que le seuil de performance dépend notamment de la taille de la matrice.
+
+![Comparaison des temps de multiplication matrice-vecteur selon la densité](docs/figures/benchmark_performance.png)
+
+Les résultats détaillés sont conservés dans `data/processed/benchmark_performance.csv`. Le script de visualisation est disponible dans `scripts/visualization/plot_benchmarks.py`.
 
 ### Comparaison de la mémoire selon le format et la densité
 
@@ -350,6 +354,24 @@ Ces seuils sont des estimations dépendant des types numériques et des dimensio
 - Dense : environ 8 octets par élément.
 - COO : environ 16 octets par valeur non nulle.
 - CSR et CSC : environ 12 octets par valeur non nulle, auxquels s'ajoute le tableau de pointeurs.
+
+**Seuils observés expérimentalement :**
+
+Sur les densités testées, les changements de compétitivité mémoire sont encadrés par les intervalles suivants :
+
+| Taille | COO | CSR et CSC |
+|---|---:|---:|
+| 500 × 500 | 20 à 40 % | 20 à 40 % |
+| 1 000 × 1 000 | 40 à 60 % | 60 à 80 % |
+| 2 000 × 2 000 | 40 à 60 % | 60 à 80 % |
+
+Ces intervalles dépendent de la grille de densités explorée et des dimensions des matrices. Ils sont cohérents avec les estimations théoriques, sans constituer des seuils exacts.
+
+**Visualisation des résultats :**
+
+![Comparaison de la mémoire utilisée par les formats Dense, COO, CSR et CSC selon la densité](docs/figures/benchmark_memory.png)
+
+Les mesures détaillées sont conservées dans `data/processed/benchmark_memory.csv`. Le graphique distingue les trois tailles de matrices afin de faciliter la comparaison entre les formats.
 
 **Conclusion :**
 
@@ -417,7 +439,7 @@ Le premier opérateur étudié est le Laplacien combinatoire :
 L = D-A_{\mathrm{sym}}
 \]
 
-où (D) est la matrice diagonale des degrés.
+où $D$ est la matrice diagonale des degrés.
 
 Les trois plus petites valeurs propres calculées sur la composante principale sont :
 
@@ -491,46 +513,43 @@ Cette comparaison montre que le choix du Laplacien influence fortement la repré
 La meilleure répartition des coordonnées ne garantit toutefois pas, à elle seule, une meilleure détection des communautés. Une analyse complémentaire serait nécessaire pour évaluer cette propriété.
 
 
-## Expériences prévues
+## Expériences réalisées
 
 1. Étude des opérations matricielles.
 2. Représentation des applications linéaires.
 3. Changements de base et matrices semblables.
-4. Inverse et conditionnement.
-5. Comparaison des formats COO, CSR et CSC.
-6. Implémentation manuelle du format CSR.
-7. Analyse de graphes réels.
-8. Benchmarks mémoire et temps de calcul selon la densité.
-9. Analyse spectrale du Laplacien.
+4. Inverse, résolution de systèmes linéaires et conditionnement.
+5. Étude des formats COO, CSR et CSC.
+6. Implémentation manuelle et vectorisée du produit matrice-vecteur CSR.
+7. Comparaison des performances et de la mémoire selon la densité.
+8. Étude d'un graphe réel : Email-Eu-core.
+9. Analyse spectrale des Laplaciens combinatoire et normalisé.
 
 ## Validation
 
-Les implémentations numériques sont progressivement vérifiées par des tests automatisés et des comparaisons avec des bibliothèques de référence.
+Les implémentations numériques sont vérifiées par des tests automatisés et des comparaisons avec des bibliothèques de référence.
 
-L'implémentation CSR maison sera vérifiée par comparaison avec SciPy, avec une tolérance numérique de `1e-12`.
-
-Les benchmarks permettront d'étudier le seuil de densité à partir duquel le stockage dense devient compétitif.
+L'implémentation CSR maison est comparée à SciPy avec une tolérance numérique de `1e-12`.
 
 Les contrôles qualité comprennent :
 - `pytest` pour les tests automatisés.
 - `mypy --strict` pour la vérification des types.
 - `ruff` pour l'analyse statique et la qualité du code.
 
+Les expériences sont reproductibles à partir des scripts du projet. Les résultats des benchmarks sont conservés au format CSV dans `data/processed/`.
 
 ## État du projet
 
-**Phase actuelle : 7, matrices creuses.**
+**Phase 7 terminée**
 
-Étapes terminées :
-- 1 : opérations matricielles, trace et déterminant.
-- 2 : applications linéaires, rang, noyau et image.
-- 3 : Changements de base, matrices semblables, rotations et projections.
-- 4 : inverse, résolution de systèmes linéaires et conditionnement.
-- 5 : étude des formats COO, CSR et CSC.
-- 6 : Implémentation et validation du produit matrice-vecteur CSR.
-- 7 : Comparaison des performances Dense et CSR selon la densité.
+Les fondements mathématiques, les implémentations matricielles, les benchmarks, l'étude du graphe réel et l'analyse spectrale sont réalisés.
 
-**Prochaine étape** : analyse de graphes réels et étude spectrale du Laplacien.
+Le projet permet notamment de comparer :
+- Les performances des matrices denses et creuses.
+- Leur consommation mémoire selon leur densité.
+- Les représentations spectrales obtenues avec deux Laplaciens différents.
+
+Les seuils observés dépendent de la taille des matrices, des formats et de l'environnement d'exécution.
 
 
 ## Licence
