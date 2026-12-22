@@ -1,4 +1,6 @@
+import csv
 from collections.abc import Callable
+from pathlib import Path
 from statistics import median
 from time import perf_counter
 from typing import cast
@@ -10,6 +12,20 @@ from sparse_vs_dense.csr_implementation import (
     csr_matvec,
     csr_matvec_vectorized,
 )
+
+
+def write_csv(
+    path: Path,
+    fieldnames: list[str],
+    rows: list[dict[str, int | float]],
+) -> None:
+    """Write experimental results to a CSV file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    with path.open("w", newline="", encoding="utf-8") as csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def generate_sparse_matrix(
@@ -91,10 +107,12 @@ def compare_memory_usage(
     }
 
 
-def run_memory_experiment() -> None:
+def run_memory_experiment() -> list[dict[str, int | float]]:
     """Compare memory usage across matrix sizes and densities."""
     sizes = [500, 1000, 2000]
     densities = [0.01, 0.05, 0.10, 0.20, 0.40, 0.60, 0.80, 1.0]
+
+    results: list[dict[str, int | float]] = []
 
     print("\nMemory usage comparison")
     print(
@@ -118,16 +136,31 @@ def run_memory_experiment() -> None:
                 sparse_matrix,
             )
 
+            real_density = sparse_matrix.nnz / dense_matrix.size
+
+            results.append(
+                {
+                    "size": size,
+                    "real_density": real_density,
+                    "dense_bytes": memory["dense"],
+                    "coo_bytes": memory["coo"],
+                    "csr_bytes": memory["csr"],
+                    "csc_bytes": memory["csc"],
+                }
+            )
+
             mib = 1024**2
 
             print(
                 f"{size:>8} "
-                f"{density:>9.0%} "
+                f"{real_density:>9.2%} "
                 f"{memory['dense'] / mib:>14.3f} "
                 f"{memory['coo'] / mib:>12.3f} "
                 f"{memory['csr'] / mib:>12.3f} "
                 f"{memory['csc'] / mib:>12.3f}"
             )
+
+    return results
 
 
 def benchmark_function(
@@ -274,6 +307,8 @@ if __name__ == "__main__":
     sizes = [500, 1000, 2000]
     densities = [0.08, 0.10, 0.12, 0.14, 0.16, 0.18, 0.20, 0.22]
 
+    performance_results: list[dict[str, int | float]] = []
+
     print("=" * 75)
     print("BENCHMARK : DENSE VS CSR SCIPY SELON LA DENSITE")
     print("=" * 75)
@@ -287,8 +322,16 @@ if __name__ == "__main__":
             dense, sparse = generate_sparse_matrix(size, density)
 
             timings = benchmark_dense_vs_scipy(dense, sparse)
-
             real_density = sparse.nnz / dense.size
+
+            performance_results.append(
+                {
+                    "size": size,
+                    "real_density": real_density,
+                    "dense_time_s": timings["dense"],
+                    "csr_time_s": timings["scipy"],
+                }
+            )
 
             print(
                 f"Densité : {real_density:6.2%} | "
@@ -297,5 +340,39 @@ if __name__ == "__main__":
                 f"CSR : {timings['scipy'] * 1000:9.4f} ms"
             )
 
+    write_csv(
+        Path("data/processed/benchmark_performance.csv"),
+        [
+            "size",
+            "real_density",
+            "dense_time_s",
+            "csr_time_s",
+        ],
+        performance_results,
+    )
+
+    print(
+        "\nRésultats temporels enregistrés dans "
+        "data/processed/benchmark_performance.csv"
+    )
+
     # Deuxième expérience : comparaison de la mémoire
-    run_memory_experiment()
+    memory_results = run_memory_experiment()
+
+    write_csv(
+        Path("data/processed/benchmark_memory.csv"),
+        [
+            "size",
+            "real_density",
+            "dense_bytes",
+            "coo_bytes",
+            "csr_bytes",
+            "csc_bytes",
+        ],
+        memory_results,
+    )
+
+    print(
+        "\nRésultats mémoire enregistrés dans "
+        "data/processed/benchmark_memory.csv"
+    )

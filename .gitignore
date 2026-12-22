@@ -29,7 +29,12 @@ Thumbs.db
 
 # Données volumineuses
 data/raw/
-data/processed/
+
+# Résultats expérimentaux
+data/processed/*
+!data/processed/
+!data/processed/benchmark_performance.csv
+!data/processed/benchmark_memory.csv
 
 # Figures générées
 docs/figures/generated/
