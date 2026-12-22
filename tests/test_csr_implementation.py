@@ -8,7 +8,7 @@ from sparse_vs_dense.csr_implementation import (
 )
 
 
-def test_csr_matvec_basic():
+def test_csr_matvec_basic() -> None:
     data = [5.0, 2.0, 7.0, 3.0]
     indices = [2, 3, 0, 3]
     indptr = [0, 1, 2, 2, 4]
@@ -24,7 +24,7 @@ def test_csr_matvec_basic():
     assert result == [15.0, 8.0, 0.0, 19.0]
 
 
-def test_csr_matvec_empty_rows():
+def test_csr_matvec_empty_rows() -> None:
     data = [5.0]
     indices = [1]
     indptr = [0, 1, 1, 1]
@@ -40,37 +40,37 @@ def test_csr_matvec_empty_rows():
     assert result == [15.0, 0.0, 0.0]
 
 
-def test_csr_matvec_rejects_empty_indptr():
+def test_csr_matvec_rejects_empty_indptr() -> None:
     with pytest.raises(ValueError):
         csr_matvec([], [], [], [])
 
 
-def test_csr_matvec_rejects_different_data_and_indices_lengths():
+def test_csr_matvec_rejects_different_data_and_indices_lengths() -> None:
     with pytest.raises(ValueError):
         csr_matvec([5.0], [], [0, 1], [1.0])
 
 
-def test_csr_matvec_rejects_nonzero_indptr_start():
+def test_csr_matvec_rejects_nonzero_indptr_start() -> None:
     with pytest.raises(ValueError):
         csr_matvec([5.0], [0], [1, 1], [1.0])
 
 
-def test_csr_matvec_rejects_decreasing_indptr():
+def test_csr_matvec_rejects_decreasing_indptr() -> None:
     with pytest.raises(ValueError):
         csr_matvec([5.0], [0], [0, 1, 0], [1.0])
 
 
-def test_csr_matvec_rejects_invalid_indptr_end():
+def test_csr_matvec_rejects_invalid_indptr_end() -> None:
     with pytest.raises(ValueError):
         csr_matvec([5.0], [0], [0, 0], [1.0])
 
 
-def test_csr_matvec_rejects_invalid_column_index():
+def test_csr_matvec_rejects_invalid_column_index() -> None:
     with pytest.raises(ValueError):
         csr_matvec([5.0], [2], [0, 1], [1.0, 2.0])
 
 
-def test_csr_matvec_matches_scipy():
+def test_csr_matvec_matches_scipy() -> None:
     data = [5.0, 2.0, 7.0, 3.0]
     indices = [2, 3, 0, 3]
     indptr = [0, 1, 2, 2, 4]
@@ -93,9 +93,9 @@ def test_csr_matvec_matches_scipy():
     assert np.allclose(result, expected, atol=1e-12)
 
 
-def test_csr_matvec_matches_scipy_empty_matrix():
-    data = []
-    indices = []
+def test_csr_matvec_matches_scipy_empty_matrix() -> None:
+    data: list[float] = []
+    indices: list[int] = []
     indptr = [0, 0, 0, 0]
     vector = [1.0, 2.0, 3.0]
 
@@ -116,7 +116,7 @@ def test_csr_matvec_matches_scipy_empty_matrix():
     assert np.allclose(result, expected, atol=1e-12)
 
 
-def test_csr_matvec_matches_scipy_rectangular_matrix():
+def test_csr_matvec_matches_scipy_rectangular_matrix() -> None:
     data = [2.0, 4.0, 3.0]
     indices = [0, 2, 1]
     indptr = [0, 2, 3]
@@ -139,7 +139,7 @@ def test_csr_matvec_matches_scipy_rectangular_matrix():
     assert np.allclose(result, expected, atol=1e-12)
 
 
-def test_csr_matvec_matches_scipy_random_matrix():
+def test_csr_matvec_matches_scipy_random_matrix() -> None:
     rng = np.random.default_rng(42)
 
     dense_matrix = rng.random((20, 15))
@@ -159,7 +159,7 @@ def test_csr_matvec_matches_scipy_random_matrix():
 
     assert np.allclose(result, expected, atol=1e-12)
 
-def test_csr_matvec_vectorized_basic():
+def test_csr_matvec_vectorized_basic() -> None:
     data = [5.0, 2.0, 7.0, 3.0]
     indices = [2, 3, 0, 3]
     indptr = [0, 1, 2, 2, 4]
@@ -175,7 +175,7 @@ def test_csr_matvec_vectorized_basic():
     assert result == [15.0, 8.0, 0.0, 19.0]
 
 
-def test_csr_matvec_vectorized_empty_rows():
+def test_csr_matvec_vectorized_empty_rows() -> None:
     data = [5.0]
     indices = [1]
     indptr = [0, 1, 1, 1]
@@ -191,9 +191,9 @@ def test_csr_matvec_vectorized_empty_rows():
     assert result == [15.0, 0.0, 0.0]
 
 
-def test_csr_matvec_vectorized_empty_matrix():
-    data = []
-    indices = []
+def test_csr_matvec_vectorized_empty_matrix() -> None:
+    data: list[float] = []
+    indices: list[int] = []
     indptr = [0, 0, 0, 0]
     vector = [1.0, 2.0, 3.0]
 
@@ -207,7 +207,7 @@ def test_csr_matvec_vectorized_empty_matrix():
     assert result == [0.0, 0.0, 0.0]
 
 
-def test_csr_matvec_vectorized_matches_python():
+def test_csr_matvec_vectorized_matches_python() -> None:
     rng = np.random.default_rng(42)
 
     dense_matrix = rng.random((20, 15))
@@ -236,7 +236,7 @@ def test_csr_matvec_vectorized_matches_python():
     assert np.allclose(result, expected, atol=1e-12)
 
 
-def test_csr_matvec_vectorized_matches_scipy():
+def test_csr_matvec_vectorized_matches_scipy() -> None:
     rng = np.random.default_rng(42)
 
     dense_matrix = rng.random((20, 15))
@@ -257,7 +257,7 @@ def test_csr_matvec_vectorized_matches_scipy():
     assert np.allclose(result, expected, atol=1e-12)
 
 
-def test_csr_matvec_vectorized_rejects_invalid_column_index():
+def test_csr_matvec_vectorized_rejects_invalid_column_index() -> None:
     with pytest.raises(ValueError):
         csr_matvec_vectorized(
             [5.0],

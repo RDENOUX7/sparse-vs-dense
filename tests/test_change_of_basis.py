@@ -14,7 +14,7 @@ from sparse_vs_dense.matrix_operations import (
 )
 
 
-def test_change_of_basis_matrix_canonical_basis():
+def test_change_of_basis_matrix_canonical_basis() -> None:
     basis = [
         [1.0, 0.0],
         [0.0, 1.0],
@@ -26,7 +26,7 @@ def test_change_of_basis_matrix_canonical_basis():
     ]
 
 
-def test_change_of_basis_matrix_custom_basis():
+def test_change_of_basis_matrix_custom_basis() -> None:
     basis = [
         [1.0, 1.0],
         [1.0, -1.0],
@@ -38,7 +38,7 @@ def test_change_of_basis_matrix_custom_basis():
     ]
 
 
-def test_change_of_basis_matrix_three_dimensions():
+def test_change_of_basis_matrix_three_dimensions() -> None:
     basis = [
         [1.0, 0.0, 0.0],
         [1.0, 1.0, 0.0],
@@ -52,20 +52,20 @@ def test_change_of_basis_matrix_three_dimensions():
     ]
 
 
-def test_change_of_basis_matrix_empty_basis():
+def test_change_of_basis_matrix_empty_basis() -> None:
     with pytest.raises(ValueError):
         change_of_basis_matrix([])
 
 
-def test_change_of_basis_matrix_inconsistent_dimensions():
+def test_change_of_basis_matrix_inconsistent_dimensions() -> None:
     with pytest.raises(ValueError):
         change_of_basis_matrix([[1.0, 0.0], [1.0]])
 
 
-def test_change_of_basis_matrix_not_square():
+def test_change_of_basis_matrix_not_square() -> None:
     with pytest.raises(ValueError):
         change_of_basis_matrix([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
-def test_coordinates_to_standard_custom_basis():
+def test_coordinates_to_standard_custom_basis() -> None:
     basis = [
         [1.0, 1.0],
         [1.0, -1.0],
@@ -78,7 +78,7 @@ def test_coordinates_to_standard_custom_basis():
     assert result == [3.0, 2.0]
 
 
-def test_coordinates_to_standard_canonical_basis():
+def test_coordinates_to_standard_canonical_basis() -> None:
     basis = [
         [1.0, 0.0],
         [0.0, 1.0],
@@ -92,7 +92,7 @@ def test_coordinates_to_standard_canonical_basis():
     ]
 
 
-def test_coordinates_to_standard_three_dimensions():
+def test_coordinates_to_standard_three_dimensions() -> None:
     basis = [
         [1.0, 0.0, 0.0],
         [0.0, 1.0, 0.0],
@@ -108,7 +108,7 @@ def test_coordinates_to_standard_three_dimensions():
     ]
 
 
-def test_coordinates_to_standard_dimension_mismatch():
+def test_coordinates_to_standard_dimension_mismatch() -> None:
     basis = [
         [1.0, 0.0],
         [0.0, 1.0],
@@ -116,7 +116,7 @@ def test_coordinates_to_standard_dimension_mismatch():
 
     with pytest.raises(ValueError):
         coordinates_to_standard(basis, [1.0, 2.0, 3.0])
-def test_standard_to_coordinates_custom_basis():
+def test_standard_to_coordinates_custom_basis() -> None:
     basis = [
         [1.0, 1.0],
         [1.0, -1.0],
@@ -127,7 +127,7 @@ def test_standard_to_coordinates_custom_basis():
     assert result == pytest.approx([2.5, 0.5])
 
 
-def test_standard_to_coordinates_canonical_basis():
+def test_standard_to_coordinates_canonical_basis() -> None:
     basis = [
         [1.0, 0.0],
         [0.0, 1.0],
@@ -138,7 +138,7 @@ def test_standard_to_coordinates_canonical_basis():
     assert result == pytest.approx([3.0, 2.0])
 
 
-def test_standard_to_coordinates_three_dimensions():
+def test_standard_to_coordinates_three_dimensions() -> None:
     basis = [
         [1.0, 0.0, 0.0],
         [0.0, 1.0, 0.0],
@@ -150,7 +150,7 @@ def test_standard_to_coordinates_three_dimensions():
     assert result == pytest.approx([2.0, 3.0, 4.0])
 
 
-def test_standard_to_coordinates_dimension_mismatch():
+def test_standard_to_coordinates_dimension_mismatch() -> None:
     basis = [
         [1.0, 0.0],
         [0.0, 1.0],
@@ -160,7 +160,7 @@ def test_standard_to_coordinates_dimension_mismatch():
         standard_to_coordinates(basis, [1.0, 2.0, 3.0])
 
 
-def test_standard_to_coordinates_singular_basis():
+def test_standard_to_coordinates_singular_basis() -> None:
     basis = [
         [1.0, 2.0],
         [2.0, 4.0],
@@ -170,7 +170,7 @@ def test_standard_to_coordinates_singular_basis():
         standard_to_coordinates(basis, [3.0, 6.0])
 
 
-def test_coordinate_conversion_round_trip():
+def test_coordinate_conversion_round_trip() -> None:
     basis = [
         [1.0, 1.0],
         [1.0, -1.0],
@@ -183,7 +183,7 @@ def test_coordinate_conversion_round_trip():
     assert result == pytest.approx(original_coordinates)
 
 
-def test_coordinate_conversion_does_not_modify_inputs():
+def test_coordinate_conversion_does_not_modify_inputs() -> None:
     basis = [
         [1.0, 1.0],
         [1.0, -1.0],
@@ -201,7 +201,7 @@ def test_coordinate_conversion_does_not_modify_inputs():
 
 
 
-def test_similarity_transform_custom_basis():
+def test_similarity_transform_custom_basis() -> None:
     matrix = [
         [2.0, 1.0],
         [0.0, 3.0],
@@ -222,7 +222,7 @@ def test_similarity_transform_custom_basis():
    	 assert result_row == pytest.approx(expected_row)
 
 
-def test_similarity_transform_canonical_basis():
+def test_similarity_transform_canonical_basis() -> None:
     matrix = [
         [2.0, 1.0],
         [0.0, 3.0],
@@ -238,7 +238,7 @@ def test_similarity_transform_canonical_basis():
     	assert result_row == pytest.approx(expected_row)
 
 
-def test_similarity_transform_dimension_mismatch():
+def test_similarity_transform_dimension_mismatch() -> None:
     matrix = [
         [1.0, 2.0],
         [3.0, 4.0],
@@ -252,7 +252,7 @@ def test_similarity_transform_dimension_mismatch():
         similarity_transform(matrix, basis)
 
 
-def test_similarity_transform_singular_basis():
+def test_similarity_transform_singular_basis() -> None:
     matrix = [
         [2.0, 1.0],
         [0.0, 3.0],
@@ -267,7 +267,7 @@ def test_similarity_transform_singular_basis():
 
 
 
-def test_similarity_transform_preserves_invariants():
+def test_similarity_transform_preserves_invariants() -> None:
     matrix = [
         [2.0, 1.0],
         [0.0, 3.0],
@@ -291,7 +291,7 @@ def test_similarity_transform_preserves_invariants():
 
 
 
-def test_rotation_in_two_bases():
+def test_rotation_in_two_bases() -> None:
     rotation = [
         [0.0, -1.0],
         [1.0, 0.0],
@@ -313,7 +313,7 @@ def test_rotation_in_two_bases():
 
 
 
-def test_projection_in_two_bases():
+def test_projection_in_two_bases() -> None:
     projection = [
         [1.0, 0.0],
         [0.0, 0.0],
