@@ -1,595 +1,263 @@
 # Sparse vs Dense
 
-Comparaison des matrices denses et creuses en algèbre linéaire, avec des applications aux graphes et à la Data Science.
+**À partir de quelle densité une matrice creuse cesse-t-elle d'être intéressante ? Fondements d'algèbre linéaire, implémentation du format CSR, benchmarks et application à un vrai réseau d'e-mails.**
 
-## Objectif du projet
+Une matrice creuse ne stocke que ses valeurs non nulles. Sur le papier, c'est toujours un gain. En pratique, chaque valeur stockée coûte plus cher (il faut aussi retenir sa position) et le calcul devient moins régulier pour le processeur. Il existe donc une **densité de bascule** au-delà de laquelle le format dense redevient préférable.
 
-Ce projet étudie les différences entre les représentations matricielles denses et creuses, notamment en matière de stockage mémoire et de performances de calcul.
+Ce projet la mesure, pour le temps de calcul et pour la mémoire, après avoir reconstruit les outils d'algèbre linéaire nécessaires. Il applique ensuite le tout à un graphe réel de 1 005 personnes.
 
-**Question centrale : à partir de quelle densité une matrice dense devient-elle plus intéressante qu'une matrice creuse ?**
+<p align="center">
+  <img src="docs/figures/benchmark_performance.png" width="80%" alt="Temps du produit matrice-vecteur dense et CSR selon la densité">
+  <br><em>Produit matrice-vecteur : la courbe CSR (tirets) croise la courbe dense (trait plein) vers 10–14 % de densité.</em>
+</p>
 
-Le projet combine des fondements d'algèbre linéaire, des implémentations Python et des expériences numériques.
+---
 
-## Objectifs pédagogiques
+## Ce que montre le projet
 
-- Comprendre les opérations matricielles et leur complexité.
-- Interpréter une matrice comme une application linéaire.
-- Étudier le noyau, l'image et les changements de base.
-- Comprendre l'inversion et le conditionnement des matrices.
-- Comparer les formats de stockage COO, CSR et CSC.
-- Implémenter un produit matrice-vecteur au format CSR.
-- Manipuler des graphes et leurs matrices d'adjacence.
-- Étudier le spectre du Laplacien d'un graphe.
+| Question | Réponse |
+|---|---|
+| Quand CSR cesse-t-il d'être **plus rapide** ? | Entre **10 et 14 %** de densité, pour des matrices de 500 à 2 000 lignes. |
+| Quand CSR cesse-t-il d'être **plus économe en mémoire** ? | À **2/3 de densité**, une valeur qui se calcule exactement à l'avance (§3.3). Pour COO, c'est 1/2. |
+| Conséquence ? | Entre 14 % et 67 % de densité, CSR **économise de la mémoire mais ralentit le calcul**. Le « meilleur format » dépend de ce que l'on cherche à optimiser. |
+| Sur un vrai réseau d'e-mails ? | 97,5 % de zéros : CSR occupe **19 fois moins** de mémoire, et même **26 fois moins** avec des indices sur 32 bits. |
+| Quel Laplacien choisir pour visualiser le graphe ? | Le normalisé. Avec le Laplacien combinatoire, un vecteur propre se concentre presque entièrement sur **un seul sommet** (support effectif 1,2) ; avec le normalisé, il se répartit sur environ 68 sommets. |
 
-## Organisation
+---
 
-```text
-sparse-vs-dense/
-├── README.md
-├── pyproject.toml
-├── src/
-│   └── sparse_vs_dense/
-│       ├── __init__.py
-│       ├── matrix_operations.py
-│       ├── linear_maps.py
-│       ├── change_of_basis.py
-│       ├── csr_implementation.py
-│       ├── graph.py
-│       └── spectral_analysis.py
-├── scripts/
-│   ├── experiments/
-│   │   └── benchmark_csr.py
-│   └── visualization/
-│       ├── plot_benchmarks.py
-│       └── plot_spectral_embedding.py
-├── tests/
-│   ├── test_matrix_operations.py
-│   ├── test_linear_maps.py
-│   ├── test_change_of_basis.py
-│   ├── test_csr_implementation.py
-│   ├── test_graph.py
-│   └── test_spectral_analysis.py
-├── data/
-│   ├── raw/
-│   └── processed/
-│       ├── benchmark_performance.csv
-│       └── benchmark_memory.csv
-└── docs/
-    └── figures/
-        ├── benchmark_performance.png
-        ├── benchmark_memory.png
-        ├── spectral_embedding_combinatorial.png
-        └── spectral_embedding_normalized.png
-```
+## Sommaire
 
-- `src/` : code Python du projet.
-- `scripts/experiments/` : expériences de performance et de mémoire.
-- `scripts/visualization/` : génération des graphiques.
-- `tests/` : tests automatisés.
-- `data/raw/` : données brutes du graphe.
-- `data/processed/` : résultats expérimentaux au format CSV.
-- `docs/figures/` : graphiques et visualisations.
+1. [Fondements d'algèbre linéaire](#1-fondements-dalgèbre-linéaire)
+2. [Inverse et conditionnement](#2-inverse-et-conditionnement)
+3. [Matrices creuses : formats, temps et mémoire](#3-matrices-creuses--formats-temps-et-mémoire)
+4. [Application à un graphe réel : Email-Eu-core](#4-application-à-un-graphe-réel--email-eu-core)
+5. [Validation](#5-validation)
+6. [Limites et pistes](#6-limites-et-pistes)
+7. [Installation et reproduction](#7-installation-et-reproduction)
 
-## Technologies
+---
 
-- Python
-- NumPy
-- SciPy
-- NetworkX
-- Matplotlib
-- Pytest
-- Hypothesis
-- Mypy
-- Ruff
+## 1. Fondements d'algèbre linéaire
 
-## Installation
+### 1.1 Opérations matricielles — `matrix_operations.py`
 
-Le projet nécessite Python 3.12 ou supérieur.
+Les trois opérations suivantes sont implémentées sans les fonctions matricielles de NumPy, puis comparées à NumPy :
 
-Depuis la racine du dépôt, créer et activer un environnement virtuel :
+| Opération | Méthode | Complexité |
+|---|---|---|
+| Produit matriciel | trois boucles imbriquées, matrices rectangulaires acceptées | $O(n^3)$ |
+| Trace | somme de la diagonale | $O(n)$ |
+| Déterminant | élimination de Gauss avec pivot partiel ; chaque échange de lignes change le signe | $O(n^3)$ |
+
+### 1.2 Rang, noyau et image — `linear_maps.py`
+
+- `matrix_rank` : rang par élimination de Gauss avec pivot partiel ;
+- `matrix_null_space` : base du noyau par Gauss-Jordan, construite à partir des variables libres ;
+- `matrix_column_space` : base de l'image, formée des colonnes pivots de la matrice d'origine.
+
+Les tests vérifient le **théorème du rang**, $\operatorname{rang}(A) + \dim\ker(A) = n$, et que chaque vecteur renvoyé vérifie $Av \approx 0$.
+
+La tolérance utilisée est **relative à l'échelle de la matrice** ($10^{-12} \times \max_{ij}|a_{ij}|$) : multiplier la matrice par une constante ne change pas le résultat, et un test le vérifie. Une matrice mal conditionnée peut toutefois rester délicate (§2).
+
+### 1.3 Changement de base et matrices semblables — `change_of_basis.py`
+
+Une même transformation linéaire s'écrit différemment selon la base choisie. Si $P$ est la matrice de passage, la transformation $A$ s'écrit dans la nouvelle base
+
+$$
+A' = P^{-1} A P .
+$$
+
+`similarity_transform` calcule $A'$ **sans jamais former $P^{-1}$** : elle résout des systèmes linéaires par Gauss avec pivot partiel, ce qui est plus stable et moins coûteux. Les tests vérifient que la trace, le déterminant et le rang ne changent pas.
+
+Deux exemples avec la base $B' = \{(1,1), (1,-1)\}$ :
+
+| Transformation | Base canonique | Base $B'$ |
+|---|---|---|
+| Rotation de 90° | $\begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix}$ | $\begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix}$ |
+| Projection sur l'axe des abscisses | $\begin{pmatrix} 1 & 0 \\ 0 & 0 \end{pmatrix}$ | $\begin{pmatrix} 0{,}5 & 0{,}5 \\ 0{,}5 & 0{,}5 \end{pmatrix}$ |
+
+Les matrices changent, mais la transformation géométrique reste la même. Dans la base $B'$, la rotation tourne dans l'autre sens, parce que $B'$ est orientée dans le sens inverse de la base canonique (son déterminant vaut $-2$).
+
+---
+
+## 2. Inverse et conditionnement
+
+- Une matrice carrée est inversible si et seulement si son déterminant est non nul. En calcul flottant, la singularité est détectée à partir des valeurs singulières et d'une tolérance liée à la précision machine.
+- Le **nombre de conditionnement** $\kappa(A) = \|A\|_2 \, \|A^{-1}\|_2$ mesure à quel point la solution de $Ax = b$ est sensible aux perturbations de $b$. Il vaut l'infini pour une matrice singulière (`matrix_condition_number`).
+- `solve_linear_system` résout $Ax = b$ **sans calculer l'inverse**, ce qui est plus précis et moins coûteux.
+
+---
+
+## 3. Matrices creuses : formats, temps et mémoire
+
+### 3.1 Trois formats
+
+| Format | Ce qui est stocké | Point fort |
+|---|---|---|
+| COO | valeur, ligne et colonne de chaque non-zéro | construction facile |
+| CSR | valeurs, indices de colonne, un pointeur de début par ligne | parcours par lignes, produit matrice-vecteur |
+| CSC | comme CSR, mais par colonnes | parcours par colonnes |
+
+### 3.2 Implémentation du produit CSR — `csr_implementation.py`
+
+Pour chaque ligne $i$, le produit ne parcourt que ses valeurs non nulles :
+
+$$
+y_i = \sum_{k = \text{indptr}[i]}^{\text{indptr}[i+1]-1} \text{data}[k]\; x_{\text{indices}[k]}
+$$
+
+Deux versions sont implémentées :
+- `csr_matvec` : boucles Python ;
+- `csr_matvec_vectorized` : NumPy, avec `np.repeat` pour associer chaque valeur à sa ligne et `np.bincount` pour sommer par ligne.
+
+Les deux versions vérifient la cohérence des tableaux CSR (pointeurs croissants, indices dans les bornes) et coïncident avec SciPy à $10^{-12}$ près.
+
+**Ce que montrent les premiers benchmarks** (matrices à 5 % de densité) : SciPy est nettement plus rapide que les deux implémentations maison. La version vectorisée ne gagne pas toujours, parce que la conversion des listes Python en tableaux NumPy coûte cher.
+
+### 3.3 Densité de bascule en mémoire : un calcul exact
+
+Pour une matrice $n \times n$ de densité $d$, avec des valeurs en `float64` (8 octets) et des indices en `int32` (4 octets) :
+
+| Format | Mémoire |
+|---|---|
+| Dense | $8n^2$ |
+| COO | $16\, d\, n^2$ (une valeur et deux indices par non-zéro) |
+| CSR / CSC | $12\, d\, n^2 + 4(n+1)$ (une valeur et un indice par non-zéro, plus les pointeurs) |
+
+En égalant ces expressions à la mémoire dense, on obtient les bascules :
+
+$$
+d^*_{\text{COO}} = \frac{1}{2},
+\qquad
+d^*_{\text{CSR}} = \frac{2}{3} - \frac{n+1}{3n^2} \approx \frac{2}{3}.
+$$
+
+Les mesures (`.nbytes` des tableaux internes, tailles 500, 1 000 et 2 000, densités de 1 à 100 %) suivent exactement ces formules : CSR occupe $1{,}5\,d$ fois la mémoire dense, COO $2\,d$ fois, pour les trois tailles. Avec la grille de densités testée, la bascule se situe donc **entre 40 et 60 % pour COO** et **entre 60 et 80 % pour CSR et CSC**, quelle que soit la taille.
+
+<p align="center">
+  <img src="docs/figures/benchmark_memory.png" width="85%" alt="Mémoire des formats Dense, COO, CSR et CSC selon la densité">
+</p>
+
+### 3.4 Densité de bascule en temps : une mesure
+
+Le produit matrice-vecteur dense (NumPy) est comparé au produit CSR (SciPy). Protocole : tailles 500, 1 000 et 2 000 ; densités de 8 à 22 % ; 5 échauffements puis 50 mesures par méthode, en alternant l'ordre des méthodes ; on retient la médiane.
+
+| Taille | CSR plus rapide jusqu'à | Dense plus rapide à partir de |
+|---|---:|---:|
+| 500 × 500 | 12 % | 14 % |
+| 1 000 × 1 000 | 10 % | 12 % |
+| 2 000 × 2 000 | 12 % | 14 % |
+
+Contrairement à la mémoire, aucune formule simple ne donne ce seuil. Le produit dense lit la mémoire de façon continue et profite pleinement du processeur, alors que le produit CSR fait des accès indirects (`x[indices[k]]`). Chaque opération CSR coûte donc plusieurs fois plus cher qu'une opération dense. Ces seuils dépendent du matériel et des versions des bibliothèques.
+
+**À retenir :** le temps bascule vers 12 % de densité et la mémoire vers 67 %. Entre les deux, choisir CSR revient à économiser de la mémoire au prix d'un calcul plus lent.
+
+---
+
+## 4. Application à un graphe réel : Email-Eu-core
+
+Le jeu de données [Email-Eu-core](https://snap.stanford.edu/data/email-Eu-core.html) (SNAP, Stanford) décrit les e-mails échangés entre les membres d'une institution de recherche européenne.
+
+| Caractéristique | Valeur |
+|---|---:|
+| Sommets | 1 005 |
+| Arêtes orientées distinctes | 25 571 (dont 642 boucles) |
+| Densité de la matrice d'adjacence | 2,53 % |
+
+### 4.1 Mémoire
+
+| | Dense | CSR |
+|---|---:|---:|
+| Mémoire | 8 080 200 octets | 417 184 octets |
+| Rapport | — | **19,4 fois moins** |
+
+Les deux représentations sont exactement égales (`numpy.array_equal`).
+
+NetworkX construit ici une matrice CSR avec des indices en **`int64`**, contrairement aux benchmarks du §3 (`int32`). Avec des indices sur 32 bits, largement suffisants pour 1 005 sommets, la matrice ne pèserait que 310 876 octets, soit **26 fois moins** que la matrice dense.
+
+### 4.2 Analyse spectrale
+
+Pour étudier la structure du graphe, on le rend non orienté avec $A_{\text{sym}} = \max(A, A^T)$ et on retire les boucles. Il compte alors **20 composantes connexes** : une composante principale de 986 sommets et 19 sommets isolés. Comme prévu par la théorie, la valeur propre 0 du Laplacien a une multiplicité égale au nombre de composantes, ce qui a été vérifié numériquement. L'analyse porte ensuite sur la composante principale.
+
+Deux Laplaciens sont comparés (`spectral_analysis.py`, valeurs propres calculées avec `scipy.sparse.linalg.eigsh`) :
+
+$$
+L = D - A_{\text{sym}}
+\qquad\qquad
+L_{\text{norm}} = I - D^{-1/2} A_{\text{sym}} D^{-1/2}
+$$
+
+où $D$ est la matrice diagonale des degrés. Chaque sommet est représenté dans le plan par les coordonnées des deux vecteurs propres associés aux deux plus petites valeurs propres non nulles.
+
+| | Laplacien combinatoire | Laplacien normalisé |
+|---|---:|---:|
+| Plus petite valeur propre | $2{,}2\times10^{-14}$ (nulle numériquement) | nulle |
+| 2ᵉ et 3ᵉ valeurs propres | 0,5641 et 0,6939 | 0,2121 et 0,2639 |
+
+<p align="center">
+  <img src="docs/figures/spectral_embedding_combinatorial.png" width="48%" alt="Projection spectrale avec le Laplacien combinatoire">
+  <img src="docs/figures/spectral_embedding_normalized.png" width="48%" alt="Projection spectrale avec le Laplacien normalisé">
+  <br><em>À gauche, le Laplacien combinatoire : presque tous les sommets sont écrasés au centre. À droite, le Laplacien normalisé : les coordonnées sont bien réparties.</em>
+</p>
+
+**Mesurer la localisation.** Pour un vecteur propre unitaire $v$, l'*Inverse Participation Ratio* et le support effectif valent
+
+$$
+\text{IPR}(v) = \sum_i v_i^4,
+\qquad
+N_{\text{eff}}(v) = \frac{1}{\text{IPR}(v)} .
+$$
+
+$N_{\text{eff}}$ compte approximativement le nombre de sommets sur lesquels le vecteur est réparti : il vaut 1 si le vecteur est concentré sur un seul sommet, et $n$ s'il est uniforme.
+
+| | Combinatoire | Normalisé | Rapport |
+|---|---:|---:|---:|
+| Support effectif, vecteur 1 | 4,9 sommets | 77,2 sommets | × 15,7 |
+| Support effectif, vecteur 2 | **1,2 sommet** | 67,9 sommets | × 57 |
+
+Avec le Laplacien combinatoire, le deuxième vecteur propre est presque entièrement porté par **un seul sommet** : la projection ne montre alors qu'un sommet périphérique, et pas la structure du graphe. C'est un phénomène connu sur les graphes dont les degrés sont très inégaux, et la normalisation par $D^{-1/2}$ le corrige. Une meilleure répartition ne prouve toutefois pas une meilleure détection des communautés. Pour l'évaluer, il faudrait comparer les groupes obtenus aux départements réels, que SNAP fournit avec ce jeu de données (§6).
+
+---
+
+## 5. Validation
+
+- **121 tests automatisés** (`pytest`). Ils comparent les résultats à NumPy et à SciPy, couvrent les cas limites (matrices vides, singulières, rectangulaires, lignes CSR vides), et vérifient des propriétés mathématiques : théorème du rang, invariance par changement d'échelle et par similitude, conversions de base aller-retour.
+- **`mypy --strict`** : aucune erreur sur les 16 fichiers.
+- **`ruff`** : aucune erreur.
+- **Python 3.12 et plus** : un `from __future__ import annotations` permet aux annotations NetworkX de fonctionner avant Python 3.14.
+- Les tests ne nécessitent pas les données brutes : ils passent sur un clone neuf du dépôt.
+
+---
+
+## 6. Limites et pistes
+
+**Limites**
+
+- Les matrices des benchmarks sont aléatoires, avec des non-zéros répartis uniformément. Les vraies matrices creuses (graphes, maillages) ont des structures particulières (blocs, quelques lignes très remplies) qui modifient les performances.
+- Les seuils de temps dépendent de la machine, et la grille de densités (pas de 2 %) ne permet que de les encadrer.
+- Seul le produit matrice-vecteur est mesuré. Le produit matrice-matrice ou la résolution de systèmes donneraient d'autres seuils.
+
+**Pistes**
+
+1. Évaluer les communautés obtenues par clustering spectral (k-means sur les vecteurs propres) en les comparant aux 42 départements fournis par SNAP, avec l'indice de Rand ajusté (ARI).
+2. Mesurer la bascule de temps sur la matrice du graphe réel et sur des matrices structurées, et pas seulement aléatoires.
+3. Étendre les benchmarks au produit matrice-matrice et aux solveurs creux.
+
+---
+
+## 7. Installation et reproduction
+
+Python ≥ 3.12.
 
 ```bash
+git clone https://github.com/RDENOUX7/sparse-vs-dense.git
+cd sparse-vs-dense
 python3 -m venv .venv
 source .venv/bin/activate
-```
-
-Mettre à jour pip et installer le projet avec ses dépendances de développement :
-
-```bash
-python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-L'installation en mode éditable permet d'utiliser directement les modules du projet sans avoir à les réinstaller après chaque modification.
-
-## Travaux réalisés
-
-### 1. Opérations matricielles
-
-Module : `src/sparse_vs_dense/matrix_operations.py`
-
-Trois opérations ont été implémentées sans utiliser directement les fonctions matricielles de NumPy :
-
-**Multiplication matricielle**
-- Implémentation avec trois boucles imbriquées.
-- Gestion des matrices carrées et rectangulaires.
-- Vérification de la compatibilité des dimensions.
-- Complexité temporelle : O(n³) pour deux matrices carrées de taille n.
-
-**Trace d'une matrice**
-- Calcul de la somme des éléments diagonaux.
-- Vérification que la matrice est non vide et carrée.
-- Complexité temporelle : O(n).
-
-**Déterminant**
-- Calcul par élimination de Gauss avec pivot partiel.
-- Gestion des échanges de lignes et du signe du déterminant.
-- Détection des matrices singulières.
-- Complexité temporelle : O(n³).
-
-#### Tests et validation des opérations matricielles
-
-Les tests couvrent notamment :
-- Les matrices carrées et rectangulaires.
-- Les dimensions incompatibles.
-- Les matrices vides et non carrées.
-- Les matrices singulières.
-- Les échanges de lignes nécessaires au pivotement.
-- Les matrices de dimension 1.
-
-Les résultats des trois opérations sont également comparés aux résultats de référence de NumPy.
-
-
-### 2 Applications linéaires : rang, noyau et image
-
-#### Fonctions implémentées
-
-Le module `linear_maps.py` contient trois fonctions :
-
-- `matrix_rank(matrix)` : calcule le rang d'une matrice par élimination de Gauss avec pivot partiel.
-- `matrix_null_space(matrix)` : calcule une base du noyau par élimination de Gauss-Jordan. Les variables libres permettent de construire les vecteurs de la base.
-- `matrix_column_space(matrix)` : calcule une base de l'image en identifiant les colonnes pivot, puis en récupérant les colonnes correspondantes dans la matrice originale.
-
-Les fonctions vérifient que les matrices sont non vides et rectangulaires. Elles préservent les matrices fournies en entrée.
-
-#### Validation mathématique
-
-Les tests vérifient notamment :
-
-- Les matrices de rang plein, de rang nul et de rang intermédiaire.
-- Les matrices rectangulaires et les colonnes linéairement dépendantes.
-- La validité des vecteurs du noyau : chaque vecteur retourné vérifie mathématiquement `A × v ≈ 0`.
-- L'invariance du noyau lors d'un changement d'échelle global non nul.
-- Le théorème du rang :
-
-  `rang(A) + dim(ker(A)) = nombre de colonnes de A`
-
-#### Limites numériques
-
-Les algorithmes utilisent une tolérance relative à l'échelle maximale des coefficients, avec une valeur de référence de `1e-12`.
-
-Cette approche améliore le comportement face aux changements d'échelle globaux, mais ne garantit pas une précision universelle pour les matrices mal conditionnées. Le conditionnement sera étudié dans la suite du cours.
-
-### 3 Changement de base et coordonnées
-
-Le module `change_of_basis.py` permet de construire une matrice de passage et de convertir les coordonnées d'un vecteur entre une base quelconque et la base canonique.
-
-Fonctions implémentées :
-- `change_of_basis_matrix` : construit la matrice de passage à partir des vecteurs d'une base.
-- `coordinates_to_standard` : convertit les coordonnées d'un vecteur vers la base canonique.
-- `standard_to_coordinates` : convertit les coordonnées depuis la base canonique vers une base donnée.
-- `_solve_linear_system` : résout un système linéaire par élimination de Gauss avec pivot partiel.
-
-Validations réalisées :
-- Bases canoniques et bases personnalisées.
-- Conversion en deux et trois dimensions.
-- Vérification des dimensions.
-- Rejet des bases singulières lors de la conversion inverse.
-- Tests de conversion aller-retour.
-- Vérification de la préservation des données d'origine.
-
-Les tests automatisés passent. Mypy en mode strict et Ruff ne signalent aucune erreur.
-
-Limite actuelle : la validité d'une base n'est pas vérifiée directement lors de la construction de la matrice de passage. Une base singulière est détectée lors de la résolution du système linéaire.
-
-### 4 Matrices semblables
-
-Implémentation de `similarity_transform` dans `change_of_basis.py`.
-
-Cette fonction permet de représenter une transformation linéaire dans une nouvelle base en appliquant :
-
-A' = P⁻¹AP
-
-L'inverse de la matrice de passage n'est pas calculé explicitement. Le calcul utilise la résolution de systèmes linéaires par élimination de Gauss avec pivot partiel.
-
-Validations réalisées :
-- Transformation dans une base personnalisée.
-- Conservation de la matrice dans la base canonique.
-- Rejet des dimensions incompatibles.
-- Rejet des bases singulières.
-- Conservation de la trace, du déterminant et du rang.
-- Comparaison numérique avec les résultats attendus.
-
-Les tests automatisés passent. Mypy en mode strict et Ruff ne signalent aucune erreur.
-
-### 5 - Rotation et projection dans différentes bases
-
-Les transformations linéaires peuvent être représentées dans différentes bases.
-Leur représentation matricielle change selon la base choisie, mais la transformation
-géométrique reste identique.
-
-Deux exemples ont été étudiés et testés :
-
-- **Rotation de 90° dans le sens antihoraire** :
-  - Base canonique : `[[0, -1], [1, 0]]`
-  - Base B' : `[[0, 1], [-1, 0]]`
-
-- **Projection orthogonale sur l'axe des abscisses** :
-  - Base canonique : `[[1, 0], [0, 0]]`
-  - Base B' : `[[0.5, 0.5], [0.5, 0.5]]`
-
-Les transformations dans la nouvelle base sont calculées avec
-`similarity_transform`, qui applique la relation :
-
-\[
-A' = P^{-1}AP
-\]
-
-L'implémentation évite de calculer explicitement l'inverse de P et utilise
-la résolution de systèmes linéaires.
-
-Les tests vérifient les représentations attendues dans les deux bases.
-
-
-## 6 Inverse et conditionnement
-
-### Objectifs
-
-- Comprendre les conditions d'existence d'une matrice inverse.
-- Comprendre pourquoi il est préférable de résoudre un système linéaire plutôt que de calculer explicitement une inverse.
-- Mesurer la sensibilité d'un système linéaire grâce au nombre de conditionnement.
-
-### Implémentations
-
-Dans `src/sparse_vs_dense/matrix_operations.py` :
-
-- `matrix_condition_number(matrix)` : calcule le nombre de conditionnement selon la norme 2 avec `numpy.linalg.cond`.
-- Détection numérique des matrices singulières à partir des valeurs singulières et d'une tolérance liée à la précision machine.
-- `solve_linear_system(matrix, vector)` : résout un système linéaire avec `numpy.linalg.solve`, sans calculer explicitement la matrice inverse.
-
-### Concepts étudiés
-
-- Une matrice carrée est inversible si et seulement si son déterminant est non nul.
-- Le nombre de conditionnement mesure la sensibilité de la solution aux perturbations.
-- Un grand conditionnement indique un système mal conditionné.
-- Une matrice singulière possède un nombre de conditionnement théoriquement infini.
-- La détection numérique de la singularité dépend de la précision flottante et de la tolérance choisie.
-
-### Validation
-
-- Tests du conditionnement : matrice identité, matrice mal conditionnée, matrice singulière et dimensions invalides.
-- Tests de résolution : système classique, matrice singulière et dimensions incompatibles.
-- Mypy strict : aucune erreur.
-- Ruff : aucune erreur.
-
-
-
-## 7 Matrices creuses
-
-### Concepts étudiés
-
-Les matrices creuses contiennent une majorité de valeurs nulles. Leur stockage spécialisé permet de réduire la mémoire utilisée et d'éviter certaines opérations inutiles.
-
-Trois formats ont été étudiés :
-
-- COO (Coordinate) : stocke les coordonnées ligne, colonne et les valeurs non nulles.
-- CSR (Compressed Sparse Row) : stocke les valeurs non nulles, les indices de colonnes et les pointeurs de lignes.
-- CSC (Compressed Sparse Column) : stocke les valeurs non nulles, les indices de lignes et les pointeurs de colonnes.
-
-Chaque format possède des avantages selon les opérations effectuées :
-- COO facilite la construction des matrices.
-- CSR est adapté au parcours des lignes et au produit matrice-vecteur.
-- CSC est adapté au parcours des colonnes.
-
-### Implémentation CSR
-
-Dans `src/sparse_vs_dense/csr_implementation.py` :
-
-- `csr_matvec(data, indices, indptr, vector)` : réalise manuellement le produit d'une matrice CSR par un vecteur dense.
-- `csr_matvec_vectorized(data, indices, indptr, vector)` : réalise le même calcul avec NumPy, en utilisant notamment `np.repeat` et `np.bincount`.
-- Validation des dimensions et de la cohérence des tableaux CSR.
-- Parcours des seules valeurs non nulles.
-
-### Validation
-
-Dans `tests/test_csr_implementation.py` :
-
-- Tests du produit matrice-vecteur.
-- Tests des lignes vides et des matrices entièrement nulles.
-- Tests de validation des structures CSR.
-- Comparaison avec `scipy.sparse.csr_matrix.dot()`.
-- Vérification de la cohérence entre les implémentations Python et NumPy.
-- Tolérance numérique de `1e-12`.
-
-### Benchmark des performances
-
-Le script `scripts/experiments/benchmark_csr.py` compare plusieurs méthodes :
-
-- Multiplication dense avec NumPy.
-- Multiplication CSR avec notre implémentation Python.
-- Multiplication CSR avec notre implémentation vectorisée NumPy.
-- Multiplication CSR avec SciPy.
-
-Les premières expériences utilisent des matrices carrées de différentes tailles et une densité cible de 5 %.
-
-Les résultats montrent notamment que :
-- La multiplication dense peut être plus rapide que CSR pour de petites matrices.
-- SciPy est nettement plus performant que nos implémentations CSR en Python.
-- La vectorisation NumPy ne garantit pas un gain de performance lorsque les conversions et allocations de tableaux sont incluses.
-
-### Seuil de bascule entre Dense et CSR
-
-Une expérience complémentaire compare la multiplication dense NumPy et la multiplication CSR SciPy selon la densité.
-
-Protocole :
-- Tailles : 500 × 500, 1 000 × 1 000 et 2 000 × 2 000.
-- Densités explorées : de 8 % à 22 %.
-- 5 échauffements par méthode.
-- 50 mesures par méthode, en alternant leur ordre.
-- Médiane des temps d'exécution.
-
-Résultats expérimentaux :
-
-| Taille | Intervalle de bascule observé |
-|---|---:|
-| 500 × 500 | entre 12,15 % et 14,13 % |
-| 1 000 × 1 000 | entre 9,97 % et 11,98 % |
-| 2 000 × 2 000 | entre 11,98 % et 13,99 % |
-
-Ces seuils sont propres à l'environnement et au protocole utilisés. Ils peuvent varier selon le matériel, les bibliothèques et les caractéristiques des matrices.
-
-Ils montrent que le seuil de performance dépend notamment de la taille de la matrice.
-
-![Comparaison des temps de multiplication matrice-vecteur selon la densité](docs/figures/benchmark_performance.png)
-
-Les résultats détaillés sont conservés dans `data/processed/benchmark_performance.csv`. Le script de visualisation est disponible dans `scripts/visualization/plot_benchmarks.py`.
-
-### Comparaison de la mémoire selon le format et la densité
-
-Une seconde expérience compare la mémoire occupée par les formats Dense, COO, CSR et CSC.
-
-**Protocole :**
-- Tailles : 500 × 500, 1 000 × 1 000 et 2 000 × 2 000.
-- Densités explorées : 1 %, 5 %, 10 %, 20 %, 40 %, 60 %, 80 % et 100 %.
-- Mesure de la taille des tableaux NumPy avec `.nbytes`.
-- Mémoire Dense : `dense_matrix.nbytes`.
-- Mémoire COO : somme de `data.nbytes`, `row.nbytes` et `col.nbytes`.
-- Mémoire CSR et CSC : somme de `data.nbytes`, `indices.nbytes` et `indptr.nbytes`.
-
-Les mesures portent sur les tableaux numériques internes aux matrices, et non sur la totalité de la mémoire utilisée par le processus Python.
-
-**Types numériques observés :**
-- Valeurs : `float64`, soit 8 octets par valeur.
-- Indices et pointeurs : `int32`, soit 4 octets par entier.
-
-**Résultats et observations :**
-
-- Dense conserve une consommation mémoire constante pour une taille donnée, indépendamment de la densité.
-- COO consomme davantage de mémoire que CSR et CSC, car il stocke deux indices pour chaque valeur non nulle.
-- CSR et CSC présentent la même consommation mémoire dans nos expériences.
-- Pour les matrices étudiées, le stockage Dense devient plus économique que COO autour de 50 % de densité.
-- Le seuil est proche de 67 % pour CSR et CSC.
-
-Ces seuils sont des estimations dépendant des types numériques et des dimensions des matrices. Ils sont cohérents avec les coûts théoriques de stockage :
-
-- Dense : environ 8 octets par élément.
-- COO : environ 16 octets par valeur non nulle.
-- CSR et CSC : environ 12 octets par valeur non nulle, auxquels s'ajoute le tableau de pointeurs.
-
-**Seuils observés expérimentalement :**
-
-Sur les densités testées, les changements de compétitivité mémoire sont encadrés par les intervalles suivants :
-
-| Taille | COO | CSR et CSC |
-|---|---:|---:|
-| 500 × 500 | 20 à 40 % | 20 à 40 % |
-| 1 000 × 1 000 | 40 à 60 % | 60 à 80 % |
-| 2 000 × 2 000 | 40 à 60 % | 60 à 80 % |
-
-Ces intervalles dépendent de la grille de densités explorée et des dimensions des matrices. Ils sont cohérents avec les estimations théoriques, sans constituer des seuils exacts.
-
-**Visualisation des résultats :**
-
-![Comparaison de la mémoire utilisée par les formats Dense, COO, CSR et CSC selon la densité](docs/figures/benchmark_memory.png)
-
-Les mesures détaillées sont conservées dans `data/processed/benchmark_memory.csv`. Le graphique distingue les trois tailles de matrices afin de faciliter la comparaison entre les formats.
-
-**Conclusion :**
-
-Le format CSR ou CSC permet de réduire considérablement la mémoire pour les matrices peu denses. COO est pratique pour construire une matrice, mais son coût de stockage est supérieur. Lorsque la densité devient élevée, le format Dense peut devenir plus économique.
-
-Ces résultats complètent les benchmarks de temps d'exécution : le meilleur format en vitesse n'est pas nécessairement celui qui minimise la mémoire.
-
-### Application à un graphe réel : Email-Eu-core
-
-Le jeu de données Email-Eu-core, issu du Stanford Network Analysis Project (SNAP), représente un réseau orienté de communications par e-mail.
-
-**Caractéristiques du graphe :**
-- 1 005 sommets.
-- 25 571 arêtes distinctes.
-- 642 boucles (arêtes reliant un sommet à lui-même).
-- Graphe orienté et non symétrique.
-- Densité de la matrice d'adjacence : 2,5317 %.
-
-Le fichier brut contient une paire d'identifiants par ligne. La matrice d'adjacence est construite au format CSR avec NetworkX et SciPy, en conservant le sens des arêtes et les boucles.
-
-**Comparaison des représentations :**
-
-| Mesure | Dense | CSR |
-|---|---:|---:|
-| Dimensions | 1 005 × 1 005 | 1 005 × 1 005 |
-| Valeurs non nulles | 25 571 | 25 571 |
-| Mémoire | 8 080 200 octets | 417 184 octets |
-
-La matrice dense utilise le type `float64`. Pour la matrice CSR :
-- `data` : `float64` ;
-- `indices` : `int64` ;
-- `indptr` : `int64`.
-
-La comparaison des deux représentations avec `numpy.array_equal()` confirme leur égalité exacte.
-
-**Conclusion :**
-
-Sur ce graphe réel, le stockage CSR utilise environ 19,37 fois moins de mémoire que le stockage dense. Cette différence s'explique par la faible densité de la matrice d'adjacence : environ 97,47 % de ses éléments sont nuls.
-
-
-### Analyse spectrale du graphe
-
-Pour étudier la structure du graphe, la matrice d'adjacence orientée est symétrisée selon la règle :
-
-\[
-A_{\mathrm{sym}} = \max(A,A^T)
-\]
-
-Les boucles sont ensuite supprimées pour construire les Laplaciens.
-
-L'analyse du graphe non orienté révèle :
-- 20 composantes connexes ;
-- 19 sommets isolés ;
-- une composante principale de 986 sommets.
-
-La multiplicité de la valeur propre nulle du Laplacien est égale au nombre de composantes connexes. Ce résultat a été vérifié numériquement par calcul des valeurs propres de la matrice dense.
-
-L'analyse spectrale est réalisée sur la composante principale de 986 sommets.
-
-#### Laplacien combinatoire
-
-Le premier opérateur étudié est le Laplacien combinatoire :
-
-\[
-L = D-A_{\mathrm{sym}}
-\]
-
-où $D$ est la matrice diagonale des degrés.
-
-Les trois plus petites valeurs propres calculées sur la composante principale sont :
-
-| Rang | Valeur propre |
-|---:|---:|
-| 1 | (2{,}17 \times 10^{-14}) |
-| 2 | (0{,}5641) |
-| 3 | (0{,}6939) |
-
-La première valeur est numériquement nulle. Les deux suivantes sont les plus petites valeurs propres strictement positives.
-
-La projection spectrale en deux dimensions utilise les vecteurs propres associés à ces deux valeurs propres positives.
-
-![Projection spectrale avec le Laplacien combinatoire](docs/figures/spectral_embedding_combinatorial.png)
-
-Cette projection présente une forte concentration des coordonnées sur quelques sommets périphériques. Cette localisation est notamment visible sur le deuxième vecteur propre.
-
-#### Laplacien normalisé
-
-Le deuxième opérateur étudié est le Laplacien normalisé :
-
-\[
-L_{\mathrm{norm}} =
-I-D^{-1/2}A_{\mathrm{sym}}D^{-1/2}
-\]
-
-Il prend en compte les degrés des sommets et permet de limiter l'influence des différences de degré dans l'analyse spectrale.
-
-Les deux plus petites valeurs propres strictement positives obtenues sont :
-
-| Rang | Valeur propre |
-|---:|---:|
-| 2 | (0{,}2121) |
-| 3 | (0{,}2639) |
-
-La projection utilise les vecteurs propres associés à ces deux valeurs propres.
-
-![Projection spectrale avec le Laplacien normalisé](docs/figures/spectral_embedding_normalized.png)
-
-La projection normalisée présente une répartition beaucoup plus étendue des coordonnées. Les vecteurs propres sont moins concentrés sur quelques sommets.
-
-#### Comparaison de la localisation
-
-Pour quantifier la concentration des vecteurs propres, on utilise l'Inverse Participation Ratio (IPR) :
-
-\[
-IPR(v)=\sum_{i=1}^{n}v_i^4
-\]
-
-pour un vecteur propre normalisé en norme 2.
-
-Le support effectif est défini par :
-
-\[
-N_{\mathrm{eff}}(v)=\frac{1}{IPR(v)}
-\]
-
-Plus le support effectif est élevé, plus le vecteur propre est réparti sur un grand nombre de sommets.
-
-| Indicateur | Combinatoire | Normalisé |
-|---|---:|---:|
-| IPR du vecteur 1 | 0,202782 | 0,012949 |
-| IPR du vecteur 2 | 0,838849 | 0,014728 |
-| Support effectif du vecteur 1 | 4,93 | 77,23 |
-| Support effectif du vecteur 2 | 1,19 | 67,90 |
-
-Le Laplacien normalisé réduit fortement la localisation observée avec le Laplacien combinatoire. Le support effectif du premier vecteur propre est multiplié par environ 15,7, et celui du deuxième par environ 57.
-
-Cette comparaison montre que le choix du Laplacien influence fortement la représentation spectrale du graphe.
-
-La meilleure répartition des coordonnées ne garantit toutefois pas, à elle seule, une meilleure détection des communautés. Une analyse complémentaire serait nécessaire pour évaluer cette propriété.
-
-
-## Expériences réalisées
-
-1. Étude des opérations matricielles.
-2. Représentation des applications linéaires.
-3. Changements de base et matrices semblables.
-4. Inverse, résolution de systèmes linéaires et conditionnement.
-5. Étude des formats COO, CSR et CSC.
-6. Implémentation manuelle et vectorisée du produit matrice-vecteur CSR.
-7. Comparaison des performances et de la mémoire selon la densité.
-8. Étude d'un graphe réel : Email-Eu-core.
-9. Analyse spectrale des Laplaciens combinatoire et normalisé.
-
-## Validation
-
-Les implémentations numériques sont vérifiées par des tests automatisés et des comparaisons avec des bibliothèques de référence.
-
-L'implémentation CSR maison est comparée à SciPy avec une tolérance numérique de `1e-12`.
-
-Les contrôles qualité comprennent :
-- `pytest` pour les tests automatisés.
-- `mypy --strict` pour la vérification des types.
-- `ruff` pour l'analyse statique et la qualité du code.
-
-Les expériences sont reproductibles à partir des scripts du projet. Les résultats des benchmarks sont conservés au format CSV dans `data/processed/`.
-
-## État du projet
-
-**Phase 7 terminée**
-
-Les fondements mathématiques, les implémentations matricielles, les benchmarks, l'étude du graphe réel et l'analyse spectrale sont réalisés.
-
-Le projet permet notamment de comparer :
-- Les performances des matrices denses et creuses.
-- Leur consommation mémoire selon leur densité.
-- Les représentations spectrales obtenues avec deux Laplaciens différents.
-
-Les seuils observés dépendent de la taille des matrices, des formats et de l'environnement d'exécution.
-
-
-## Reproduire les expériences
-
-### Télécharger les données
-
-L'analyse spectrale utilise le jeu de données Email-Eu-core, fourni par le projet SNAP de l'université de Stanford.
-
-Depuis la racine du dépôt, exécuter :
+**Données.** Le graphe n'est pas versionné : il faut le télécharger une fois.
 
 ```bash
 mkdir -p data/raw
@@ -597,76 +265,41 @@ wget https://snap.stanford.edu/data/email-Eu-core.txt.gz -P data/raw/
 gzip -dk data/raw/email-Eu-core.txt.gz
 ```
 
-Le fichier décompressé `data/raw/email-Eu-core.txt` est utilisé par le script de visualisation spectrale. Les données brutes ne sont pas suivies par Git et doivent donc être téléchargées séparément.
-
-### Exécuter les benchmarks
-
-Pour mesurer les performances des matrices denses et creuses et comparer leur consommation mémoire :
+**Expériences et figures.**
 
 ```bash
-python scripts/experiments/benchmark_csr.py
+python scripts/experiments/benchmark_csr.py             # benchmarks → data/processed/*.csv
+python scripts/visualization/plot_benchmarks.py         # figures temps et mémoire
+python scripts/visualization/plot_spectral_embedding.py # projections spectrales
 ```
 
-Ce script réalise deux expériences :
-- Comparaison des temps de calcul entre les matrices denses NumPy et les matrices creuses au format CSR de SciPy.
-- Comparaison de la mémoire occupée par les formats Dense, COO, CSR et CSC.
-
-Les résultats sont enregistrés dans `data/processed/benchmark_performance.csv` et `data/processed/benchmark_memory.csv`.
-
-### Générer les visualisations
-
-Après avoir exécuté les benchmarks, générer les graphiques avec :
-
-```bash
-python scripts/visualization/plot_benchmarks.py
-```
-
-Ce script utilise les fichiers CSV produits par les benchmarks pour créer :
-- `docs/figures/benchmark_performance.png`
-- `docs/figures/benchmark_memory.png`
-
-Pour reproduire les projections spectrales du graphe Email-Eu-core :
-
-```bash
-python scripts/visualization/plot_spectral_embedding.py
-```
-
-Ce second script utilise le jeu de données téléchargé précédemment et génère :
-- `docs/figures/spectral_embedding_combinatorial.png`
-- `docs/figures/spectral_embedding_normalized.png`
-
-Les scripts de visualisation ne relancent pas les benchmarks. Ils utilisent les données déjà présentes.
-
-### Exécuter les tests et les contrôles de qualité
-
-Lancer les tests automatisés :
+**Contrôles qualité.**
 
 ```bash
 python -m pytest -v
-```
-
-Vérifier le typage statique avec Mypy :
-
-```bash
 python -m mypy --strict src tests scripts
-```
-
-Vérifier la qualité du code avec Ruff :
-
-```bash
 python -m ruff check .
 ```
 
-Vérifier la compilation des fichiers Python :
+### Organisation
 
-```bash
-python -m compileall -q src scripts
+```text
+sparse-vs-dense/
+├── src/sparse_vs_dense/
+│   ├── matrix_operations.py    # produit, trace, déterminant, conditionnement
+│   ├── linear_maps.py          # rang, noyau, image
+│   ├── change_of_basis.py      # matrices de passage, similitude
+│   ├── csr_implementation.py   # produit matrice-vecteur CSR (Python, NumPy)
+│   ├── graph.py                # chargement du graphe, matrice d'adjacence
+│   └── spectral_analysis.py    # Laplaciens, plongement spectral
+├── scripts/
+│   ├── experiments/benchmark_csr.py
+│   └── visualization/          # figures
+├── tests/                      # 121 tests
+├── data/processed/             # résultats des benchmarks (CSV)
+└── docs/figures/
 ```
-
-Le projet compte actuellement 121 tests automatisés. Les contrôles Mypy, Ruff et la compilation sont également validés.
 
 ## Licence
 
-Ce projet est distribué sous licence [MIT](LICENSE).
-
-Copyright (c) 2026 Denoux Raphaël.
+[MIT](LICENSE) — © 2026 Raphaël Denoux.

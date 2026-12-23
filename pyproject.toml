@@ -23,6 +23,7 @@ dev = [
     "matplotlib",
     "requests",
     "ruff",
+    "types-networkx",
 ]
 
 [tool.setuptools.packages.find]
