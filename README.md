@@ -85,7 +85,7 @@ Les matrices changent, mais la transformation géométrique reste la même. Dans
 ## 2. Inverse et conditionnement
 
 - Une matrice carrée est inversible si et seulement si son déterminant est non nul. En calcul flottant, la singularité est détectée à partir des valeurs singulières et d'une tolérance liée à la précision machine.
-- Le **nombre de conditionnement** $`\kappa(A) = \Vert A\Vert _2 \thinspace  \Vert A^{-1}\Vert _2`$ mesure à quel point la solution de $`Ax = b`$ est sensible aux perturbations de $`b`$. Il vaut l'infini pour une matrice singulière (`matrix_condition_number`).
+- Le **nombre de conditionnement** $`\kappa(A) = \Vert A\Vert _2 \,  \Vert A^{-1}\Vert _2`$ mesure à quel point la solution de $`Ax = b`$ est sensible aux perturbations de $`b`$. Il vaut l'infini pour une matrice singulière (`matrix_condition_number`).
 - `solve_linear_system` résout $`Ax = b`$ **sans calculer l'inverse**, ce qui est plus précis et moins coûteux.
 
 ---
@@ -105,7 +105,7 @@ Les matrices changent, mais la transformation géométrique reste la même. Dans
 Pour chaque ligne $`i`$, le produit ne parcourt que ses valeurs non nulles :
 
 ```math
-y_i = \sum_{k = \text{indptr}[i]}^{\text{indptr}[i+1]-1} \text{data}[k]\medspace  x_{\text{indices}[k]}
+y_i = \sum_{k = \text{indptr}[i]}^{\text{indptr}[i+1]-1} \text{data}[k]\;  x_{\text{indices}[k]}
 ```
 
 Deux versions sont implémentées :
@@ -123,8 +123,8 @@ Pour une matrice $`n \times n`$ de densité $`d`$, avec des valeurs en `float64`
 | Format | Mémoire |
 |---|---|
 | Dense | $`8n^2`$ |
-| COO | $`16\thinspace  d\thinspace  n^2`$ (une valeur et deux indices par non-zéro) |
-| CSR / CSC | $`12\thinspace  d\thinspace  n^2 + 4(n+1)`$ (une valeur et un indice par non-zéro, plus les pointeurs) |
+| COO | $`16\,  d\,  n^2`$ (une valeur et deux indices par non-zéro) |
+| CSR / CSC | $`12\,  d\,  n^2 + 4(n+1)`$ (une valeur et un indice par non-zéro, plus les pointeurs) |
 
 En égalant ces expressions à la mémoire dense, on obtient les bascules :
 
@@ -134,7 +134,7 @@ d^*_{\text{COO}} = \frac{1}{2},
 d^*_{\text{CSR}} = \frac{2}{3} - \frac{n+1}{3n^2} \approx \frac{2}{3}.
 ```
 
-Les mesures portent sur les tableaux internes de chaque format, avec `.nbytes` : `data`, `row` et `col` pour COO ; `data`, `indices` et `indptr` pour CSR et CSC. Elles ne comptent pas la mémoire totale du processus Python. Ces mesures (tailles 500, 1 000 et 2 000, densités de 1 à 100 %) suivent exactement ces formules : CSR occupe $`1{,}5\thinspace d`$ fois la mémoire dense, COO $`2\thinspace d`$ fois, pour les trois tailles. Avec la grille de densités testée, la bascule se situe donc **entre 40 et 60 % pour COO** et **entre 60 et 80 % pour CSR et CSC**, quelle que soit la taille.
+Les mesures portent sur les tableaux internes de chaque format, avec `.nbytes` : `data`, `row` et `col` pour COO ; `data`, `indices` et `indptr` pour CSR et CSC. Elles ne comptent pas la mémoire totale du processus Python. Ces mesures (tailles 500, 1 000 et 2 000, densités de 1 à 100 %) suivent exactement ces formules : CSR occupe $`1{,}5\, d`$ fois la mémoire dense, COO $`2\, d`$ fois, pour les trois tailles. Avec la grille de densités testée, la bascule se situe donc **entre 40 et 60 % pour COO** et **entre 60 et 80 % pour CSR et CSC**, quelle que soit la taille.
 
 <p align="center">
   <img src="docs/figures/benchmark_memory.png" width="85%" alt="Mémoire des formats Dense, COO, CSR et CSC selon la densité">
