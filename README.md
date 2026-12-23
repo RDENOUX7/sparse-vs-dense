@@ -45,9 +45,9 @@ Les trois opérations suivantes sont implémentées sans les fonctions matriciel
 
 | Opération | Méthode | Complexité |
 |---|---|---|
-| Produit matriciel | trois boucles imbriquées, matrices rectangulaires acceptées | $O(n^3)$ |
-| Trace | somme de la diagonale | $O(n)$ |
-| Déterminant | élimination de Gauss avec pivot partiel ; chaque échange de lignes change le signe | $O(n^3)$ |
+| Produit matriciel | trois boucles imbriquées, matrices rectangulaires acceptées | $`O(n^3)`$ |
+| Trace | somme de la diagonale | $`O(n)`$ |
+| Déterminant | élimination de Gauss avec pivot partiel ; chaque échange de lignes change le signe | $`O(n^3)`$ |
 
 ### 1.2 Rang, noyau et image — `linear_maps.py`
 
@@ -55,36 +55,38 @@ Les trois opérations suivantes sont implémentées sans les fonctions matriciel
 - `matrix_null_space` : base du noyau par Gauss-Jordan, construite à partir des variables libres ;
 - `matrix_column_space` : base de l'image, formée des colonnes pivots de la matrice d'origine.
 
-Les tests vérifient le **théorème du rang**, $\operatorname{rang}(A) + \dim\ker(A) = n$, et que chaque vecteur renvoyé vérifie $Av \approx 0$.
+Les tests vérifient le **théorème du rang**, $`\mathrm{rang}(A) + \dim\ker(A) = n`$, et que chaque vecteur renvoyé vérifie $`Av \approx 0`$.
 
-La tolérance utilisée est **relative à l'échelle de la matrice** ($10^{-12} \times \max_{ij}|a_{ij}|$) : multiplier la matrice par une constante ne change pas le résultat, et un test le vérifie. Une matrice mal conditionnée peut toutefois rester délicate (§2).
+La tolérance utilisée est **relative à l'échelle de la matrice** ($`10^{-12} \times \max_{ij}|a_{ij}|`$) : multiplier la matrice par une constante ne change pas le résultat, et un test le vérifie. Une matrice mal conditionnée peut toutefois rester délicate (§2).
 
 ### 1.3 Changement de base et matrices semblables — `change_of_basis.py`
 
-Une même transformation linéaire s'écrit différemment selon la base choisie. Si $P$ est la matrice de passage, la transformation $A$ s'écrit dans la nouvelle base
+Une même transformation linéaire s'écrit différemment selon la base choisie. Si $`P`$ est la matrice de passage, la transformation $`A`$ s'écrit dans la nouvelle base
 
-$$
+```math
 A' = P^{-1} A P .
-$$
+```
 
-`similarity_transform` calcule $A'$ **sans jamais former $P^{-1}$** : elle résout des systèmes linéaires par Gauss avec pivot partiel, ce qui est plus stable et moins coûteux. Les tests vérifient que la trace, le déterminant et le rang ne changent pas.
+`similarity_transform` calcule $`A'`$ **sans jamais former $`P^{-1}`$** : elle résout des systèmes linéaires par Gauss avec pivot partiel, ce qui est plus stable et moins coûteux. Les tests vérifient que la trace, le déterminant et le rang ne changent pas.
 
-Deux exemples avec la base $B' = \{(1,1), (1,-1)\}$ :
+**Limite :** `change_of_basis_matrix` ne vérifie pas que les vecteurs fournis forment bien une base. Une famille liée n'est détectée qu'au moment de résoudre le système, dans `standard_to_coordinates` ou `similarity_transform`.
 
-| Transformation | Base canonique | Base $B'$ |
+Deux exemples avec la base $`B' = \lbrace (1,1), (1,-1)\rbrace`$ :
+
+| Transformation | Base canonique | Base $`B'`$ |
 |---|---|---|
-| Rotation de 90° | $\begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix}$ | $\begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix}$ |
-| Projection sur l'axe des abscisses | $\begin{pmatrix} 1 & 0 \\ 0 & 0 \end{pmatrix}$ | $\begin{pmatrix} 0{,}5 & 0{,}5 \\ 0{,}5 & 0{,}5 \end{pmatrix}$ |
+| Rotation de 90° | $`\begin{pmatrix} 0 & -1 \cr  1 & 0 \end{pmatrix}`$ | $`\begin{pmatrix} 0 & 1 \cr  -1 & 0 \end{pmatrix}`$ |
+| Projection sur l'axe des abscisses | $`\begin{pmatrix} 1 & 0 \cr  0 & 0 \end{pmatrix}`$ | $`\begin{pmatrix} 0{,}5 & 0{,}5 \cr  0{,}5 & 0{,}5 \end{pmatrix}`$ |
 
-Les matrices changent, mais la transformation géométrique reste la même. Dans la base $B'$, la rotation tourne dans l'autre sens, parce que $B'$ est orientée dans le sens inverse de la base canonique (son déterminant vaut $-2$).
+Les matrices changent, mais la transformation géométrique reste la même. Dans la base $`B'`$, la rotation tourne dans l'autre sens, parce que $`B'`$ est orientée dans le sens inverse de la base canonique (son déterminant vaut $`-2`$).
 
 ---
 
 ## 2. Inverse et conditionnement
 
 - Une matrice carrée est inversible si et seulement si son déterminant est non nul. En calcul flottant, la singularité est détectée à partir des valeurs singulières et d'une tolérance liée à la précision machine.
-- Le **nombre de conditionnement** $\kappa(A) = \|A\|_2 \, \|A^{-1}\|_2$ mesure à quel point la solution de $Ax = b$ est sensible aux perturbations de $b$. Il vaut l'infini pour une matrice singulière (`matrix_condition_number`).
-- `solve_linear_system` résout $Ax = b$ **sans calculer l'inverse**, ce qui est plus précis et moins coûteux.
+- Le **nombre de conditionnement** $`\kappa(A) = \Vert A\Vert _2 \thinspace  \Vert A^{-1}\Vert _2`$ mesure à quel point la solution de $`Ax = b`$ est sensible aux perturbations de $`b`$. Il vaut l'infini pour une matrice singulière (`matrix_condition_number`).
+- `solve_linear_system` résout $`Ax = b`$ **sans calculer l'inverse**, ce qui est plus précis et moins coûteux.
 
 ---
 
@@ -100,39 +102,39 @@ Les matrices changent, mais la transformation géométrique reste la même. Dans
 
 ### 3.2 Implémentation du produit CSR — `csr_implementation.py`
 
-Pour chaque ligne $i$, le produit ne parcourt que ses valeurs non nulles :
+Pour chaque ligne $`i`$, le produit ne parcourt que ses valeurs non nulles :
 
-$$
-y_i = \sum_{k = \text{indptr}[i]}^{\text{indptr}[i+1]-1} \text{data}[k]\; x_{\text{indices}[k]}
-$$
+```math
+y_i = \sum_{k = \text{indptr}[i]}^{\text{indptr}[i+1]-1} \text{data}[k]\medspace  x_{\text{indices}[k]}
+```
 
 Deux versions sont implémentées :
 - `csr_matvec` : boucles Python ;
 - `csr_matvec_vectorized` : NumPy, avec `np.repeat` pour associer chaque valeur à sa ligne et `np.bincount` pour sommer par ligne.
 
-Les deux versions vérifient la cohérence des tableaux CSR (pointeurs croissants, indices dans les bornes) et coïncident avec SciPy à $10^{-12}$ près.
+Les deux versions vérifient la cohérence des tableaux CSR (pointeurs croissants, indices dans les bornes) et coïncident avec SciPy à $`10^{-12}`$ près.
 
 **Ce que montrent les premiers benchmarks** (matrices à 5 % de densité) : SciPy est nettement plus rapide que les deux implémentations maison. La version vectorisée ne gagne pas toujours, parce que la conversion des listes Python en tableaux NumPy coûte cher.
 
 ### 3.3 Densité de bascule en mémoire : un calcul exact
 
-Pour une matrice $n \times n$ de densité $d$, avec des valeurs en `float64` (8 octets) et des indices en `int32` (4 octets) :
+Pour une matrice $`n \times n`$ de densité $`d`$, avec des valeurs en `float64` (8 octets) et des indices en `int32` (4 octets) :
 
 | Format | Mémoire |
 |---|---|
-| Dense | $8n^2$ |
-| COO | $16\, d\, n^2$ (une valeur et deux indices par non-zéro) |
-| CSR / CSC | $12\, d\, n^2 + 4(n+1)$ (une valeur et un indice par non-zéro, plus les pointeurs) |
+| Dense | $`8n^2`$ |
+| COO | $`16\thinspace  d\thinspace  n^2`$ (une valeur et deux indices par non-zéro) |
+| CSR / CSC | $`12\thinspace  d\thinspace  n^2 + 4(n+1)`$ (une valeur et un indice par non-zéro, plus les pointeurs) |
 
 En égalant ces expressions à la mémoire dense, on obtient les bascules :
 
-$$
+```math
 d^*_{\text{COO}} = \frac{1}{2},
 \qquad
 d^*_{\text{CSR}} = \frac{2}{3} - \frac{n+1}{3n^2} \approx \frac{2}{3}.
-$$
+```
 
-Les mesures (`.nbytes` des tableaux internes, tailles 500, 1 000 et 2 000, densités de 1 à 100 %) suivent exactement ces formules : CSR occupe $1{,}5\,d$ fois la mémoire dense, COO $2\,d$ fois, pour les trois tailles. Avec la grille de densités testée, la bascule se situe donc **entre 40 et 60 % pour COO** et **entre 60 et 80 % pour CSR et CSC**, quelle que soit la taille.
+Les mesures portent sur les tableaux internes de chaque format, avec `.nbytes` : `data`, `row` et `col` pour COO ; `data`, `indices` et `indptr` pour CSR et CSC. Elles ne comptent pas la mémoire totale du processus Python. Ces mesures (tailles 500, 1 000 et 2 000, densités de 1 à 100 %) suivent exactement ces formules : CSR occupe $`1{,}5\thinspace d`$ fois la mémoire dense, COO $`2\thinspace d`$ fois, pour les trois tailles. Avec la grille de densités testée, la bascule se situe donc **entre 40 et 60 % pour COO** et **entre 60 et 80 % pour CSR et CSC**, quelle que soit la taille.
 
 <p align="center">
   <img src="docs/figures/benchmark_memory.png" width="85%" alt="Mémoire des formats Dense, COO, CSR et CSC selon la densité">
@@ -177,21 +179,21 @@ NetworkX construit ici une matrice CSR avec des indices en **`int64`**, contrair
 
 ### 4.2 Analyse spectrale
 
-Pour étudier la structure du graphe, on le rend non orienté avec $A_{\text{sym}} = \max(A, A^T)$ et on retire les boucles. Il compte alors **20 composantes connexes** : une composante principale de 986 sommets et 19 sommets isolés. Comme prévu par la théorie, la valeur propre 0 du Laplacien a une multiplicité égale au nombre de composantes, ce qui a été vérifié numériquement. L'analyse porte ensuite sur la composante principale.
+Pour étudier la structure du graphe, on le rend non orienté avec $`A_{\text{sym}} = \max(A, A^T)`$ et on retire les boucles. Il compte alors **20 composantes connexes** : une composante principale de 986 sommets et 19 sommets isolés. Comme prévu par la théorie, la valeur propre 0 du Laplacien a une multiplicité égale au nombre de composantes, ce qui a été vérifié numériquement. L'analyse porte ensuite sur la composante principale.
 
 Deux Laplaciens sont comparés (`spectral_analysis.py`, valeurs propres calculées avec `scipy.sparse.linalg.eigsh`) :
 
-$$
+```math
 L = D - A_{\text{sym}}
 \qquad\qquad
 L_{\text{norm}} = I - D^{-1/2} A_{\text{sym}} D^{-1/2}
-$$
+```
 
-où $D$ est la matrice diagonale des degrés. Chaque sommet est représenté dans le plan par les coordonnées des deux vecteurs propres associés aux deux plus petites valeurs propres non nulles.
+où $`D`$ est la matrice diagonale des degrés. Chaque sommet est représenté dans le plan par les coordonnées des deux vecteurs propres associés aux deux plus petites valeurs propres non nulles.
 
 | | Laplacien combinatoire | Laplacien normalisé |
 |---|---:|---:|
-| Plus petite valeur propre | $2{,}2\times10^{-14}$ (nulle numériquement) | nulle |
+| Plus petite valeur propre | $`2{,}2\times10^{-14}`$ (nulle numériquement) | nulle |
 | 2ᵉ et 3ᵉ valeurs propres | 0,5641 et 0,6939 | 0,2121 et 0,2639 |
 
 <p align="center">
@@ -200,22 +202,22 @@ où $D$ est la matrice diagonale des degrés. Chaque sommet est représenté dan
   <br><em>À gauche, le Laplacien combinatoire : presque tous les sommets sont écrasés au centre. À droite, le Laplacien normalisé : les coordonnées sont bien réparties.</em>
 </p>
 
-**Mesurer la localisation.** Pour un vecteur propre unitaire $v$, l'*Inverse Participation Ratio* et le support effectif valent
+**Mesurer la localisation.** Pour un vecteur propre unitaire $`v`$, l'*Inverse Participation Ratio* et le support effectif valent
 
-$$
+```math
 \text{IPR}(v) = \sum_i v_i^4,
 \qquad
 N_{\text{eff}}(v) = \frac{1}{\text{IPR}(v)} .
-$$
+```
 
-$N_{\text{eff}}$ compte approximativement le nombre de sommets sur lesquels le vecteur est réparti : il vaut 1 si le vecteur est concentré sur un seul sommet, et $n$ s'il est uniforme.
+$`N_{\text{eff}}`$ compte approximativement le nombre de sommets sur lesquels le vecteur est réparti : il vaut 1 si le vecteur est concentré sur un seul sommet, et $`n`$ s'il est uniforme.
 
 | | Combinatoire | Normalisé | Rapport |
 |---|---:|---:|---:|
 | Support effectif, vecteur 1 | 4,9 sommets | 77,2 sommets | × 15,7 |
 | Support effectif, vecteur 2 | **1,2 sommet** | 67,9 sommets | × 57 |
 
-Avec le Laplacien combinatoire, le deuxième vecteur propre est presque entièrement porté par **un seul sommet** : la projection ne montre alors qu'un sommet périphérique, et pas la structure du graphe. C'est un phénomène connu sur les graphes dont les degrés sont très inégaux, et la normalisation par $D^{-1/2}$ le corrige. Une meilleure répartition ne prouve toutefois pas une meilleure détection des communautés. Pour l'évaluer, il faudrait comparer les groupes obtenus aux départements réels, que SNAP fournit avec ce jeu de données (§6).
+Avec le Laplacien combinatoire, le deuxième vecteur propre est presque entièrement porté par **un seul sommet** : la projection ne montre alors qu'un sommet périphérique, et pas la structure du graphe. C'est un phénomène connu sur les graphes dont les degrés sont très inégaux, et la normalisation par $`D^{-1/2}`$ le corrige. Une meilleure répartition ne prouve toutefois pas une meilleure détection des communautés. Pour l'évaluer, il faudrait comparer les groupes obtenus aux départements réels, que SNAP fournit avec ce jeu de données (§6).
 
 ---
 
